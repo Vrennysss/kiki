@@ -1,0 +1,368 @@
+/* Оформление плиток списков и вишлистов: космический стиль «Туманность в стекле» (Вариант C), узор фоном, обложки в трёх раскладках, размеры и диалог «Оформление». */
+
+/* === База плитки: Светлая тема — перламутровое воздушное стекло с пастельной туманностью === */
+.tile,
+.tile.tint {
+  --pc: color-mix(in srgb, var(--c) 42%, #2b2542);
+  --po: 0.16;
+  --tint-ink: #2b2542;
+  --tint-bg: color-mix(in srgb, var(--c) 26%, #ffffff);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  contain: layout style;
+  border-radius: 28px !important;
+  color: #2b2542;
+  background:
+    radial-gradient(80% 70% at 88% 12%, color-mix(in srgb, var(--c) 46%, transparent), transparent 64%),
+    radial-gradient(70% 60% at 12% 92%, rgba(213, 198, 250, 0.3), transparent 66%),
+    rgba(255, 255, 255, 0.89);
+  border: 1px solid color-mix(in srgb, var(--c) 48%, rgba(255, 255, 255, 0.88));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 10px 26px -14px rgba(62, 44, 122, 0.22);
+  transition: transform 0.28s var(--spring), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.tile small {
+  color: #5b5476;
+  opacity: 0.92;
+}
+
+.tile .chip {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(43, 37, 66, 0.08);
+  color: #2b2542;
+}
+
+.tile .pebbles i {
+  border-color: rgba(43, 37, 66, 0.28);
+}
+
+.tile .pebbles i.d {
+  background: color-mix(in srgb, var(--c) 38%, #2b2542);
+  border-color: color-mix(in srgb, var(--c) 38%, #2b2542);
+}
+
+.tile .stack .av {
+  border-color: rgba(255, 255, 255, 0.92);
+}
+
+@media (hover: hover) {
+  .tw:hover .tile,
+  .tile:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--c) 72%, #6846d4);
+    box-shadow:
+      inset 0 1px 0 #ffffff,
+      0 20px 42px -18px rgba(62, 44, 122, 0.32);
+  }
+}
+
+/* === OLED / Тёмная тема — космическое стекло с внутренним свечением-туманностью и неоновой каймой === */
+:root[data-theme='dark'] .tile,
+:root[data-theme='dark'] .tile.tint {
+  --pc: var(--c);
+  --po: 0.16;
+  --tint-ink: var(--c);
+  --tint-bg: #141222;
+  color: #f2effb;
+  background:
+    radial-gradient(80% 70% at 88% 12%, color-mix(in srgb, var(--c) 22%, transparent), transparent 62%),
+    radial-gradient(70% 60% at 12% 92%, rgba(159, 133, 255, 0.14), transparent 64%),
+    rgba(12, 11, 22, 0.88);
+  border: 1px solid color-mix(in srgb, var(--c) 36%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 color-mix(in srgb, var(--c) 16%, transparent),
+    0 12px 28px -16px rgba(0, 0, 0, 0.78);
+}
+
+:root[data-theme='dark'] .tile small {
+  color: rgba(242, 239, 251, 0.72);
+  opacity: 1;
+}
+
+:root[data-theme='dark'] .tile .chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f2effb;
+}
+
+:root[data-theme='dark'] .tile .mrk {
+  color: var(--c);
+}
+
+:root[data-theme='dark'] .tile .pebbles i {
+  border-color: color-mix(in srgb, var(--c) 42%, transparent);
+}
+
+:root[data-theme='dark'] .tile .pebbles i.d {
+  background: var(--c);
+  border-color: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 55%, transparent);
+}
+
+:root[data-theme='dark'] .tile .stack .av {
+  border-color: #141222;
+}
+
+@media (hover: hover) {
+  :root[data-theme='dark'] .tw:hover .tile,
+  :root[data-theme='dark'] .tile:hover {
+    border-color: color-mix(in srgb, var(--c) 66%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 22px 48px -18px rgba(0, 0, 0, 0.9),
+      0 0 28px -10px color-mix(in srgb, var(--c) 45%, transparent);
+  }
+}
+
+/* === Сетка плиток и анимация появления === */
+.ap-pcell { --pc: color-mix(in srgb, var(--c) 42%, #2b2542); --po: 0.16; }
+:root[data-theme='dark'] .ap-pcell { --pc: var(--c); --po: 0.16; }
+.tiles { grid-auto-flow: dense; }
+.tw { position: relative; display: grid; animation: tw-in 0.45s var(--spring) backwards; transition: opacity 0.17s ease, transform 0.17s ease; }
+@keyframes tw-in { from { opacity: 0; transform: translateY(12px) scale(0.94); } }
+.tw.leaving { opacity: 0; transform: scale(0.92); pointer-events: none; }
+.ap-pv .tw { animation: none; }
+.seg button { transition: background 0.3s var(--spring), color 0.25s, box-shadow 0.3s; }
+.tw > .tile { min-height: 170px; }
+
+/* === Космический узор: SVG-маска поверх стеклянного фона === */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--pc);
+  opacity: calc(var(--po) * var(--pi, 1) * var(--pk, 1));
+  -webkit-mask-image: var(--pat);
+  mask-image: var(--pat);
+  -webkit-mask-size: var(--ps);
+  mask-size: var(--ps);
+  pointer-events: none;
+}
+.tile.nopat::before, .tile.cv-bg::before { display: none; }
+/* Слой 3 Dot-Matrix: микро-перфорация 4×4px строго в световом слое туманности плитки (под текстом) */
+:root[data-dm='low'] .tile::after,
+:root[data-dm='high'] .tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.05px, rgba(255, 255, 255, var(--dm-tile-mask-op)) 1.45px),
+    radial-gradient(circle at center, color-mix(in srgb, var(--pc) var(--dm-tile-dot), transparent) 0 1.05px, transparent 1.45px);
+  background-size: 4px 4px;
+  -webkit-mask-image:
+    radial-gradient(88% 76% at 88% 12%, #000 0%, rgba(0, 0, 0, 0.6) 44%, transparent 76%),
+    radial-gradient(66% 56% at 12% 92%, rgba(0, 0, 0, 0.55) 0%, transparent 66%);
+  mask-image:
+    radial-gradient(88% 76% at 88% 12%, #000 0%, rgba(0, 0, 0, 0.6) 44%, transparent 76%),
+    radial-gradient(66% 56% at 12% 92%, rgba(0, 0, 0, 0.55) 0%, transparent 66%);
+}
+:root[data-theme='dark'][data-dm='low'] .tile::after,
+:root[data-theme='dark'][data-dm='high'] .tile::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.05px, rgba(8, 7, 16, var(--dm-tile-mask-op)) 1.45px),
+    radial-gradient(circle at center, color-mix(in srgb, var(--c) var(--dm-tile-dot), transparent) 0 1.05px, transparent 1.45px);
+}
+.tile.cv-bg::after { display: none; }
+.tile h2 { padding-right: 34px; }
+
+/* === Кнопка «Оформить» рядом с плиткой === */
+.tile-edit {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  color: #2b2542;
+  box-shadow: 0 6px 18px -8px rgba(40, 20, 90, 0.32);
+  opacity: 0;
+  transform: scale(0.88);
+  transition: opacity 0.2s ease, transform 0.3s var(--spring), border-color 0.2s ease;
+  z-index: 4;
+}
+.tile-edit svg { width: 16px; height: 16px; }
+.tw:hover .tile-edit, .tile-edit:focus-visible, .tw:focus-within .tile-edit { opacity: 1; transform: none; }
+.tile-edit:hover { transform: scale(1.07); }
+@media (hover: none) { .tile-edit { opacity: 1; transform: none; } }
+:root[data-theme='dark'] .tile-edit {
+  background: rgba(14, 13, 24, 0.84);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f2effb;
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* === Обложки (hdr / mark / bg) === */
+.cvr { overflow: hidden; position: relative; background: var(--surface-2); }
+.cvr img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
+
+/* Шапка (hdr) */
+.cv-hdr .cvr-hdr {
+  margin: -22px -22px 14px;
+  height: 104px;
+  border-bottom: 1px solid var(--line);
+}
+:root[data-theme='dark'] .cv-hdr .cvr-hdr {
+  border-bottom-color: color-mix(in srgb, var(--c) 24%, transparent);
+}
+:root[data-dm='low'] .cv-hdr .cvr-hdr::after,
+:root[data-dm='high'] .cv-hdr .cvr-hdr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at center, transparent 0 1.15px, rgba(6, 5, 14, var(--dm-tile-mask-op)) 1.55px);
+  background-size: 4px 4px;
+}
+.cv-hdr h2 { padding-right: 0; }
+
+/* Медальон (mark) */
+.cv-mark .hrow { display: flex; gap: 14px; align-items: center; }
+.cv-mark .cvr-mark {
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
+}
+
+/* Фоном (bg): читаемая стеклянная подложка поверх мягкого градиента */
+.cv-bg { min-height: 230px; }
+.cv-bg .cvr-bg { position: absolute; inset: 0; z-index: -2; }
+.cv-bg .scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(245, 242, 252, 0.14) 0%, rgba(25, 20, 48, 0.42) 100%);
+  pointer-events: none;
+}
+:root[data-theme='dark'] .cv-bg .scrim {
+  background: linear-gradient(180deg, rgba(8, 7, 15, 0.22) 0%, rgba(8, 7, 15, 0.62) 100%);
+}
+:root[data-theme='dark'] .cv-bg .cvr img { filter: brightness(0.84) saturate(0.96); }
+/* Dot-Matrix: LED-?????????? ?????? ??????? ??????? (?????? bg; hdr ? mark ?? ?????????????) */
+:root[data-dm='low'] .cv-bg .cvr-bg::after,
+:root[data-dm='high'] .cv-bg .cvr-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.42) 1.55px);
+  background-size: 4px 4px;
+}
+:root[data-dm='high'] .cv-bg .cvr-bg::after {
+  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.72) 1.55px);
+}
+:root[data-theme='dark'][data-dm='low'] .cv-bg .cvr-bg::after {
+  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.44) 1.55px);
+}
+:root[data-theme='dark'][data-dm='high'] .cv-bg .cvr-bg::after {
+  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.76) 1.55px);
+}
+:root[data-dm='high'] .cv-bg .cvr-bg img {
+  image-rendering: pixelated;
+}
+
+.cv-bg .pane {
+  margin: auto -8px -8px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid color-mix(in srgb, var(--c) 38%, rgba(43, 37, 66, 0.12));
+  color: #2b2542;
+}
+.cv-bg .pane small { color: #5b5476; }
+.cv-bg .pane .chip {
+  background: color-mix(in srgb, var(--c) 36%, rgba(255, 255, 255, 0.85));
+  border-color: rgba(43, 37, 66, 0.08);
+  color: #2b2542;
+}
+.cv-bg .pane h2 { padding-right: 0; }
+
+:root[data-theme='dark'] .cv-bg .pane {
+  background: rgba(12, 10, 22, 0.88);
+  border-color: color-mix(in srgb, var(--c) 32%, transparent);
+  color: #f2effb;
+  --tint-ink: var(--c);
+}
+:root[data-theme='dark'] .cv-bg .pane small { color: rgba(242, 239, 251, 0.78); }
+:root[data-theme='dark'] .cv-bg .pane .chip {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f4f1fc;
+}
+
+.cv-bg .pane .chips { margin-top: 10px; padding-top: 0; }
+.cv-bg .pane .stack { padding-top: 10px; }
+.cv-bg .pane .av { border-color: var(--surface); }
+
+.cv-bg + .tile-edit, .cv-hdr + .tile-edit {
+  background: rgba(255, 255, 255, 0.88);
+  color: #2b2542;
+}
+:root[data-theme='dark'] .tw > .cv + .tile-edit {
+  background: rgba(14, 13, 24, 0.84);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f2effb;
+}
+
+/* === Размеры плитки === */
+.sz-wide { grid-column: span 2; }
+.sz-big { grid-column: span 2; grid-row: span 2; }
+.sz-big > .tile { min-height: 360px; }
+.sz-big .cvr-hdr { height: 164px; }
+.sz-big h2 { font-size: 21px; }
+@media (max-width: 560px) {
+  .sz-wide, .sz-big { grid-column: auto; grid-row: auto; }
+  .sz-big > .tile { min-height: 230px; }
+}
+
+/* === Диалог оформления === */
+.ap-pv { position: sticky; top: -26px; z-index: 3; margin: 0 -26px; padding: 8px 26px 6px; background: linear-gradient(var(--surface) 82%, transparent); }
+.ap-pv .tw { max-width: 270px; margin: 0 auto; }
+.ap-pv .tile { cursor: default; animation: none; min-height: 150px; }
+.ap-pv .tile:hover { transform: none; }
+.ap-pv .cvr { cursor: grab; touch-action: none; }
+.ap-pv .hint-text { text-align: center; margin-top: 6px; font-size: 12.5px; }
+.ap-tabs { margin-top: 6px; }
+.ap-tabs .seg { display: flex; width: 100%; }
+.ap-tabs .seg button { flex: 1; padding-inline: 6px; }
+.ap-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin-top: 8px; }
+.ap-pcell { position: relative; overflow: hidden; isolation: isolate; height: 66px; border-radius: 16px; display: flex; align-items: flex-end; padding: 6px 8px; font-size: 12px; font-weight: 500; transition: transform 0.3s var(--spring); }
+.ap-pcell::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--pc); opacity: calc(var(--po) * var(--pi, 1) * var(--pk, 1)); -webkit-mask-image: var(--pat); mask-image: var(--pat); -webkit-mask-size: var(--ps); mask-size: var(--ps); }
+.ap-pcell.nopat::before { display: none; }
+@media (hover: hover) { .ap-pcell:hover { transform: scale(1.05); } }
+.ap-pcell.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.ap-rng, .ap-rng2 label { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+.ap-rng2 { margin-top: 4px; }
+.ap input[type='range'] { width: 100%; accent-color: #9b86e0; }
+.ap-lay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.ap-lay button { border-radius: 16px; padding: 8px 6px 6px; background: var(--surface-2); font-size: 13px; display: grid; gap: 6px; justify-items: center; transition: transform 0.3s var(--spring); color: var(--ink); }
+.ap-lay button i { display: block; width: 54px; height: 40px; border-radius: 9px; background: color-mix(in srgb, var(--c) 60%, var(--surface)); position: relative; overflow: hidden; }
+.ap-lay button i::after { content: ''; position: absolute; background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.ap-lay .l-hdr::after { left: 0; right: 0; top: 0; height: 14px; border-radius: 0 0 10px 10px; }
+.ap-lay .l-mark::after { left: 5px; top: 5px; width: 15px; height: 15px; border-radius: 5px; }
+.ap-lay .l-bg::after { inset: 0; background: linear-gradient(color-mix(in srgb, var(--ink) 25%, transparent), color-mix(in srgb, var(--ink) 55%, transparent)); }
+.ap-lay button.on { box-shadow: inset 0 0 0 2px var(--lilac); background: color-mix(in srgb, var(--lilac) 30%, var(--surface)); }
+.ap-drop { position: relative; display: block; margin-top: 8px; border: 2px dashed color-mix(in srgb, var(--ink-2) 45%, transparent); border-radius: 20px; padding: 18px; text-align: center; color: var(--ink-2); font-size: 14px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.ap-drop.over, .ap-drop:hover, .ap-drop:focus-within { border-color: var(--lilac); background: color-mix(in srgb, var(--lilac) 18%, transparent); color: var(--ink); }
+.ap-drop b { display: block; color: var(--ink); font-weight: 500; margin-bottom: 2px; }
+.ap-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; margin: 0; }
+.ap-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin-top: 8px; }
+.ap-gal button { position: relative; height: 60px; border-radius: 14px; overflow: hidden; background: var(--surface-2); font-size: 12px; color: var(--ink-2); transition: transform 0.3s var(--spring); }
+.ap-gal button img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ap-gal button.none { border: 2px dashed var(--line); }
+@media (hover: hover) { .ap-gal button:hover { transform: scale(1.06); } }
+.ap-gal button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+@media (prefers-reduced-motion: reduce) { .tw:hover .tile, .tile:hover, .tile-edit:hover, .ap-pcell:hover, .ap-gal button:hover { transform: none; } }

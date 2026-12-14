@@ -1,0 +1,89 @@
+# Вставляется целиком в форму TrueNAS SCALE: Apps -> Discover Apps -> Custom App -> Install via YAML.
+# Это единственный файл, который нужен на NAS: все настройки лежат внутри, отдельный .env не нужен.
+#
+# В git лежит только шаблон: настоящие пароли и ключи держите в своей копии файла, вне репозитория.
+# ПЕРЕД ЗАПУСКОМ замените всё, что помечено CHANGE_ME, и пути /mnt/<pool>/... на свои датасеты.
+# Секрет Django: python -c "import secrets; print(secrets.token_urlsafe(50))"
+#
+# Внешний nginx (тот, что отвечает за домен и HTTPS) проксирует на порт 8080 этого стека.
+# Пример его конфигурации см. в infra/DEPLOY.md.
+#
+# Обновление: после ./infra/push.sh метка образа в строках "image: vrenysss/kiki-*:<тег>" обновляется сама.
+# Скопируйте файл целиком в форму TrueNAS поверх старого и нажмите Redeploy.
+
+name: kiki
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kiki
+      POSTGRES_USER: kiki
+      POSTGRES_PASSWORD: CHANGE_ME_DB_PASSWORD
+    volumes:
+      - /mnt/<pool>/apps/kiki/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kiki -d kiki"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: vrenysss/kiki-backend:20261213-164750
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &backend-env
+      POSTGRES_HOST: db
+      POSTGRES_DB: kiki
+      POSTGRES_USER: kiki
+      POSTGRES_PASSWORD: CHANGE_ME_DB_PASSWORD
+      DJANGO_SECRET_KEY: CHANGE_ME_DJANGO_SECRET_KEY
+      DJANGO_DEBUG: "false"
+      # Домен, по которому приложение открывается снаружи
+      DJANGO_ALLOWED_HOSTS: "kiki.example.com,localhost,127.0.0.1,backend"
+      DJANGO_CSRF_TRUSTED_ORIGINS: "https://kiki.example.com"
+      DJANGO_HTTPS: "true"
+      # Первый администратор: создаётся при первом старте, если такого ещё нет
+      ADMIN_EMAIL: CHANGE_ME_admin@example.com
+      ADMIN_PASSWORD: CHANGE_ME_ADMIN_PASSWORD
+      ADMIN_NAME: "Администратор"
+      # Перед Django два nginx: ваш внешний и nginx в контейнере frontend
+      NUM_PROXIES: "2"
+      INVITE_TTL_DAYS: "7"
+      TZ: "Europe/Moscow"
+      # Поиск адресов в событиях: ваша почта для User-Agent (правила Nominatim). Можно оставить пустой.
+      GEOCODER_CONTACT: ""
+      # Главный ключ шифрования хранилища (32 байта, base64url). ОБЯЗАТЕЛЕН и хранить его нужно отдельно от базы и файлов:
+      # без него файлы хранилища не открыть. Получить: docker run --rm vrenysss/kiki-backend python manage.py generate_vault_key
+      VAULT_MASTER_KEY: CHANGE_ME_VAULT_MASTER_KEY
+      VAULT_MAX_FILE_MB: "100"
+      VAULT_USER_QUOTA_MB: "1024"
+      # Ключи Web Push. Необязательно: если оставить пустыми, приложение создаст пару само и сохранит в базе
+      VAPID_PUBLIC_KEY: ""
+      VAPID_PRIVATE_KEY: ""
+    volumes:
+      - /mnt/<pool>/apps/kiki/media:/app/media
+
+  # Рассылает напоминания (Web Push). Тот же образ, что и backend, но вместо веб-сервера крутится воркер.
+  worker:
+    image: vrenysss/kiki-backend:20261213-164750
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "manage.py", "run_reminders"]
+    environment: *backend-env
+    healthcheck:
+      disable: true
+
+  frontend:
+    image: vrenysss/kiki-frontend:20261213-164750
+    restart: unless-stopped
+    depends_on:
+      - backend
+    # Порт для вашего внешнего nginx. Наружу в интернет этот порт открывать не нужно.
+    ports:
+      - "8080:80"

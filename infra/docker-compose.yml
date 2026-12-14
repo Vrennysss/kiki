@@ -1,0 +1,84 @@
+# Локальный запуск из исходников:
+#   cp .env.example .env     # и поправьте значения
+#   docker compose -f infra/docker-compose.yml --env-file .env up --build
+# Приложение откроется на http://localhost:8080
+
+name: kiki
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kiki}
+      POSTGRES_USER: ${POSTGRES_USER:-kiki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ../backend
+    image: vrenysss/kiki-backend:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &backend-env
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-kiki}
+      POSTGRES_USER: ${POSTGRES_USER:-kiki}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?задайте DJANGO_SECRET_KEY в .env}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      DJANGO_HTTPS: ${DJANGO_HTTPS:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Администратор}
+      INVITE_TTL_DAYS: ${INVITE_TTL_DAYS:-7}
+      NUM_PROXIES: ${NUM_PROXIES:-2}
+      TZ: ${TZ:-Europe/Moscow}
+      # Поиск адресов в событиях: почта администратора для User-Agent (правила Nominatim). Можно оставить пустой.
+      GEOCODER_CONTACT: ${GEOCODER_CONTACT:-}
+      # Необязательно: без этих ключей приложение создаёт пару само и хранит её в базе
+      # Главный ключ шифрования хранилища. Обязателен: python manage.py generate_vault_key
+      VAULT_MASTER_KEY: ${VAULT_MASTER_KEY:?задайте VAULT_MASTER_KEY в .env (см. .env.example)}
+      VAULT_OLD_KEYS: ${VAULT_OLD_KEYS:-}
+      VAULT_MAX_FILE_MB: ${VAULT_MAX_FILE_MB:-100}
+      VAULT_USER_QUOTA_MB: ${VAULT_USER_QUOTA_MB:-1024}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    volumes:
+      - media_data:/app/media
+
+  # Рассылает напоминания (Web Push). Тот же образ, что и backend, но вместо веб-сервера крутится воркер.
+  worker:
+    image: vrenysss/kiki-backend:latest
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    command: ["python", "manage.py", "run_reminders"]
+    environment: *backend-env
+    healthcheck:
+      disable: true
+
+  frontend:
+    build: ../frontend
+    image: vrenysss/kiki-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      - backend
+    # Единственная точка входа для браузера. HTTPS и домен делает ваш внешний nginx.
+    ports:
+      - "${KIKI_PORT:-8080}:80"
+
+volumes:
+  db_data:
+  media_data:

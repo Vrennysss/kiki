@@ -1,0 +1,114 @@
+# $scheme здесь это протокол, которым сам этот nginx принял соединение. За внешним
+# HTTPS-прокси он всегда "http", поэтому, если внешний прокси прислал X-Forwarded-Proto,
+# доверяем ему. Без этого Django не отличит https-заход от http и сломает CSRF-проверку Origin.
+map $http_x_forwarded_proto $proxy_x_forwarded_proto {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
+}
+
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    # Загрузка файлов в хранилище: чуть больше предела бэкенда (по умолчанию 100 МБ), точный предел проверяет он.
+    client_max_body_size 110m;
+
+    server_tokens off;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "same-origin" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(self), payment=()" always;
+    # Политика для страниц. nginx не наследует add_header в location со своими add_header, поэтому ниже она повторена.
+    # img-src https: нужен плиткам карты (адрес задаёт MAP_TILE_URL), стили inline нужны React и Leaflet.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_types application/json application/javascript text/javascript text/css text/plain image/svg+xml application/manifest+json;
+
+    location /api/ {
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $proxy_x_forwarded_proto;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    location /django-admin/ {
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $proxy_x_forwarded_proto;
+    }
+
+    # Статика админки Django. Host нужно передавать явно, иначе Django ответит 400 по ALLOWED_HOSTS.
+    location /static/ {
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT};
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $proxy_x_forwarded_proto;
+    }
+
+    # В именах файлов бандла есть хеш содержимого, их можно кешировать «навсегда».
+    # Несуществующий файл это честный 404, а не index.html.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # index.html ссылается на хешированные файлы, поэтому кешировать его нельзя.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    }
+
+    # Service worker должен проверяться на обновление при каждом заходе, иначе правки не дойдут до браузеров.
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        try_files $uri =404;
+    }
+
+    # Манифест PWA: правки названия и значков должны доходить без очистки кеша.
+    location = /manifest.webmanifest {
+        types { application/manifest+json webmanifest; }
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # Заглушка «нет связи» (со своими inline-скриптом и стилями, поэтому без CSP: в ней нет ничего пользовательского) читается service worker'ом, обновляется вместе с ним.
+    location = /offline.html {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        try_files $uri =404;
+    }
+
+    # Публичная страница вишлиста: секретный адрес не должен индексироваться и утекать в Referer.
+    location /w/ {
+        add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Cache-Control "no-store";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+        try_files /index.html =404;
+    }
+
+    # SPA: любой другой путь отдаёт index.html, дальше маршрутизирует react-router.
+    location / {
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,40 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+backend/db.sqlite3
+backend/staticfiles/
+backend/media/
+frontend/node_modules/
+frontend/dist/
+node_modules/
+infra/.last_image_tag
+.DS_Store
+Thumbs.db
+.vite/
+.idea/
+.vscode/
+*.log
+
+# Боевой YAML для TrueNAS с настоящими паролями и ключами: хранится только у владельца.
+infra/docker-compose.truenas.local.yml
+
+# Локальные рабочие области, макеты дизайна и мобильные приложения (хранятся только локально)
+.claude/
+mockups/
+mobile/
+frontend/android/
+frontend/capacitor.config.json
+releases/
+
+# Защита от случайного попадания ключей, сертификатов и локальных БД
+*.sqlite3
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key

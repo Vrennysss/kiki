@@ -1,0 +1,45 @@
+/* Хранилище: перенесено из макета kiki-v8 */
+.vlist { list-style: none; }
+.file { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 12px 14px; border-radius: 22px; transition: background 0.2s; }
+@media (hover: hover) { .file:hover { background: var(--surface-2); } }
+.fi { width: 46px; height: 46px; border-radius: 16px 14px 16px 14px; display: grid; place-items: center; flex: none; }
+.fi svg { width: 22px; height: 22px; }
+.file .t { flex: 1 1 220px; min-width: 0; }
+.file .t b { font-weight: 500; display: block; overflow-wrap: anywhere; }
+.file .meta { font-size: 13.5px; color: var(--ink-2); }
+.file .fa { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chips.sm .chip { font-size: 12.5px; }
+.chip.tm { gap: 6px; }
+.chip.exp { opacity: 0.6; text-decoration: line-through; }
+.upl { margin: 8px; padding: 22px; border: 2px dashed var(--line); border-radius: 26px; text-align: center; color: var(--ink-2); cursor: pointer; display: block; transition: border-color 0.2s, background 0.2s; }
+.upl.over { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+@media (hover: hover) { .upl:hover { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); } }
+.upl .bar { height: 6px; border-radius: 4px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+.upl .bar i { display: block; height: 100%; background: var(--mint); border-radius: 4px; transition: width 0.2s; }
+.vtabs { margin-top: 22px; }
+.quota { margin-top: 10px; font-size: 13.5px; color: var(--ink-2); }
+.quota .bar { height: 6px; border-radius: 4px; background: var(--surface-2); margin-top: 6px; max-width: 320px; overflow: hidden; }
+.quota .bar i { display: block; height: 100%; background: var(--lilac); border-radius: 4px; }
+.sub-h { margin-top: 26px; }
+.shrow { padding: 6px 0; }
+.shrow .opts { margin: 0 0 6px 26px; }
+.shrow .safe { margin: 0 0 8px 26px; }
+a.mini { text-decoration: none; display: inline-block; color: inherit; }
+
+/* группы файлов */
+.gbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gchip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 18px 14px 18px 14px; background: var(--surface-2); color: var(--ink); font-size: 14px; transition: transform 0.3s var(--spring), background 0.2s; }
+.gchip b { font-weight: 600; font-size: 12.5px; opacity: 0.65; }
+.gchip .mrk { margin: 0; width: 17px; height: 17px; }
+.gchip .dot { width: 10px; height: 10px; }
+@media (hover: hover) { .gchip:hover { transform: translateY(-1px); } }
+.gchip.on { background: color-mix(in srgb, var(--c, var(--lilac)) var(--mix, 30%), var(--surface)); box-shadow: inset 0 0 0 2px var(--c, var(--lilac)); }
+.gchip.add { border: 1.5px dashed var(--line); background: transparent; color: var(--ink-2); }
+.gchip.add svg { width: 14px; height: 14px; }
+.ghd { display: flex; align-items: center; gap: 8px; margin: 22px 4px 0; }
+.ghd h3 { margin: 0; font: 600 16px/1.2 var(--display); }
+.ghd .gc { font-size: 13px; color: var(--ink-2); }
+.ghd .gi { margin: 0; width: 20px; height: 20px; }
+.ghd svg.ico { width: 18px; height: 18px; color: var(--ink-2); }
+.ghd .mini { margin-left: auto; }
+.gsel { height: 36px; border-radius: 14px; border: 0; padding: 0 10px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13.5px; max-width: 150px; }

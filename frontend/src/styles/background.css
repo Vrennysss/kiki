@@ -1,0 +1,389 @@
+/* Фоновый визуал KIKI (6 режимов из mockups/kiki-backgrounds.html) */
+
+/* Палитры, синхронизированные с цветом свечения KIKI (oled / led / cyber / gargantua / uv) */
+:root,
+:root[data-bg-pal='oled'] {
+  --bg-k1: #D5C6FA; --bg-k2: #9F85FF; --bg-kd: #5D3AE8; --bg-kh: #F5F0FF; --bg-k1l: #7E57F2; --bg-k2l: #5532CC;
+}
+:root[data-bg-pal='led'] {
+  --bg-k1: #FFF4E0; --bg-k2: #FF9E57; --bg-kd: #D8621E; --bg-kh: #FFFDF8; --bg-k1l: #C96A1B; --bg-k2l: #9E470D;
+}
+:root[data-bg-pal='cyber'] {
+  --bg-k1: #7DF9FF; --bg-k2: #C77DFF; --bg-kd: #00A8CC; --bg-kh: #E8FFFF; --bg-k1l: #0093B5; --bg-k2l: #8B3DFF;
+}
+:root[data-bg-pal='gargantua'] {
+  --bg-k1: #FFB86C; --bg-k2: #FF6FB5; --bg-kd: #FF5E3A; --bg-kh: #FFF2DF; --bg-k1l: #DC7619; --bg-k2l: #D63384;
+}
+:root[data-bg-pal='uv'] {
+  --bg-k1: #B388FF; --bg-k2: #FF5CA8; --bg-kd: #7928E8; --bg-kh: #FCE8FF; --bg-k1l: #7B3FE4; --bg-k2l: #D81B7A;
+}
+
+:root {
+  --bg-o1: var(--bg-k1l);
+  --bg-o2: var(--bg-k2l);
+  --bg-mh: #fff;
+  --bg-m2: var(--bg-k2l);
+}
+:root[data-theme='dark'] {
+  --bg-o1: var(--bg-k1);
+  --bg-o2: var(--bg-k2);
+  --bg-mh: var(--bg-kh);
+  --bg-m2: var(--bg-k2);
+}
+
+/* Когда выбран кастомный фон (style !== 'none'), убираем стандартный --wash с html;
+   при style === 'none' атрибут снимается и html выглядит в точности как раньше. */
+:root[data-bg-active='true'] {
+  background: var(--bg);
+}
+
+/* Корневой слой фона: без contain: strict и без will-change на пятнах (фикс от моргания) */
+.app-bg {
+  --int: 1;
+  --kx: 48px;
+  --ky: 56px;
+  --bg-slow: 1;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+.app-bg-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.app-bg.bg-ready .app-bg-layer {
+  transition: opacity 0.9s ease, visibility 0s linear 0.9s;
+}
+.app-bg-layer.on {
+  opacity: 1;
+  visibility: visible;
+}
+.app-bg.bg-ready .app-bg-layer.on {
+  transition: opacity 0.9s ease;
+}
+.app-bg-layer:not(.on),
+.app-bg-layer:not(.on) * {
+  animation-play-state: paused;
+}
+
+/* 1 · Гравитационное свечение */
+.app-bg-mesh i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c) 0%, color-mix(in srgb, var(--c) 42%, transparent) 46%, transparent 100%);
+  opacity: min(1, calc(var(--o) * var(--w, 1) * var(--int) * var(--dm-bg-boost, 1)));
+  animation: bg-drift calc(var(--d, 44s) * var(--bg-slow)) ease-in-out infinite alternate;
+  animation-delay: var(--dl, 0s);
+}
+.app-bg-mesh .halo {
+  width: 640px; height: 640px;
+  left: calc(var(--kx) - 320px); top: calc(var(--ky) - 320px);
+  --c: var(--bg-k2); --o: 0.42;
+  animation: bg-breathe calc(22s * var(--bg-slow)) ease-in-out infinite;
+}
+.app-bg-mesh .halo2 {
+  width: 300px; height: 300px;
+  left: calc(var(--kx) - 150px); top: calc(var(--ky) - 150px);
+  --c: var(--bg-k1); --o: 0.16;
+  animation: bg-breathe calc(28s * var(--bg-slow)) ease-in-out infinite reverse;
+}
+.app-bg-mesh .b1 { width: 70vmax; height: 70vmax; right: -34vmax; top: -38vmax; --c: var(--bg-k1); --o: 0.14; --d: 46s; }
+.app-bg-mesh .b2 { width: 84vmax; height: 84vmax; right: -30vmax; bottom: -50vmax; --c: var(--bg-k2); --o: 0.2; --d: 58s; --dl: -20s; }
+.app-bg-mesh .b3 { width: 64vmax; height: 64vmax; left: -30vmax; bottom: -40vmax; --c: var(--bg-kd); --o: 0.22; --d: 52s; --dl: -9s; }
+.app-bg-mesh .b4 { width: 46vmax; height: 46vmax; left: 38%; top: 30%; --c: var(--bg-k2); --o: 0.05; --d: 64s; --dl: -30s; }
+.app-bg-mesh::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 160px -30px var(--bg-k2);
+  opacity: min(0.5, calc(0.16 * var(--w, 1) * var(--int)));
+}
+:root:not([data-theme='dark']) .app-bg-mesh .halo { --c: var(--bg-k1); --o: 0.5; }
+:root:not([data-theme='dark']) .app-bg-mesh .halo2 { --c: var(--bg-kh); --o: 0.5; }
+:root:not([data-theme='dark']) .app-bg-mesh .b1 { --c: color-mix(in srgb, var(--bg-k1) 55%, var(--sky)); --o: 0.5; }
+:root:not([data-theme='dark']) .app-bg-mesh .b2 { --c: color-mix(in srgb, var(--bg-k2) 45%, var(--rose)); --o: 0.42; }
+:root:not([data-theme='dark']) .app-bg-mesh .b3 { --c: color-mix(in srgb, var(--bg-k1) 45%, var(--mint)); --o: 0.4; }
+:root:not([data-theme='dark']) .app-bg-mesh .b4 { --c: color-mix(in srgb, var(--bg-k1) 50%, #fff); --o: 0.3; }
+:root:not([data-theme='dark']) .app-bg-mesh::after {
+  box-shadow: inset 0 0 180px -40px color-mix(in srgb, var(--bg-k1) 60%, #fff);
+  opacity: min(0.7, calc(0.35 * var(--w, 1) * var(--int)));
+}
+@keyframes bg-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3.5vw, -2.5vh, 0) scale(1.07); }
+  100% { transform: translate3d(-2.5vw, 2vh, 0) scale(0.95); }
+}
+@keyframes bg-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.97); }
+  50% { transform: translate3d(0, 0, 0) scale(1.03); }
+}
+
+/* 2 · Звёздная пыль */
+.app-bg-stars {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* 3 · Орбитальные дуги.
+   Каждое кольцо — отдельный HTML-<svg>, вращается transform-анимацией самого элемента: её выполняет компоситор,
+   без перерисовки (раньше вращались <g> внутри одного полноэкранного SVG → Paint + Raster всего слоя каждый кадр
+   и постоянная инвалидация backdrop-filter стекла над фоном). Сетка — статичный <svg>, растрируется один раз. */
+.app-bg-orbits {
+  --ro: min(0.75, calc(0.3 * var(--w, 1) * var(--int)));
+  overflow: hidden;
+}
+:root:not([data-theme='dark']) .app-bg-orbits { --ro: min(0.8, calc(0.36 * var(--w, 1) * var(--int))); }
+.app-bg-orbits svg { position: absolute; display: block; overflow: visible; }
+.app-bg-orbits .orb-grid { left: 0; top: 0; width: 100%; height: 100%; }
+.app-bg-orbits .ring {
+  opacity: calc(var(--f, 1) * var(--ro));
+  transform-origin: 50% 50%;
+  animation: bg-spin calc(var(--d) * var(--bg-slow)) linear infinite;
+}
+.app-bg-orbits .ring.rev { animation-direction: reverse; }
+.app-bg-orbits ellipse { fill: none; stroke-width: 0.8; vector-effect: non-scaling-stroke; }
+.app-bg-orbits .ring.odd ellipse { stroke: var(--bg-o1); }
+.app-bg-orbits .ring.even ellipse { stroke: var(--bg-o2); }
+.app-bg-orbits .dash { stroke-dasharray: 2 9; }
+.app-bg-orbits .grid { stroke: var(--bg-o1); stroke-width: 0.6; fill: none; vector-effect: non-scaling-stroke; }
+.app-bg-orbits .orb-grid { opacity: calc(0.32 * var(--ro)); }
+.app-bg-orbits .odot { fill: var(--bg-mh); }
+.app-bg-orbits .oglow { fill: var(--bg-m2); opacity: 0.35; }
+.app-bg.no-grid .app-bg-orbits .orb-grid { display: none; }
+@keyframes bg-spin { to { transform: rotate(360deg); } }
+
+/* 4 · Глубокий градиент + зерно */
+.app-bg-grad {
+  background: linear-gradient(165deg, #0a0812 0%, #000 52%, #06050b 100%);
+}
+.app-bg-grad i {
+  position: absolute;
+  inset: 0;
+  opacity: min(1, calc(0.72 * var(--int) * var(--dm-bg-boost, 1)));
+  background:
+    radial-gradient(70% 60% at var(--kx) var(--ky), color-mix(in srgb, var(--bg-kd) 34%, transparent) 0%, transparent 72%),
+    radial-gradient(70% 55% at 100% 100%, color-mix(in srgb, var(--bg-k2) 18%, transparent) 0%, transparent 72%),
+    radial-gradient(50% 40% at 92% 6%, color-mix(in srgb, var(--bg-k1) 9%, transparent) 0%, transparent 70%);
+}
+:root:not([data-theme='dark']) .app-bg-grad {
+  background: linear-gradient(170deg, #f7f4fd 0%, var(--bg) 50%, #f1edf9 100%);
+}
+:root:not([data-theme='dark']) .app-bg-grad i {
+  background:
+    radial-gradient(70% 60% at var(--kx) var(--ky), color-mix(in srgb, var(--bg-k1) 26%, transparent) 0%, transparent 72%),
+    radial-gradient(70% 55% at 100% 100%, color-mix(in srgb, var(--bg-k2) 14%, transparent) 0%, transparent 72%),
+    radial-gradient(50% 40% at 92% 6%, color-mix(in srgb, var(--sky) 36%, transparent) 0%, transparent 70%);
+}
+.app-bg-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-size: 128px 128px;
+  opacity: min(0.18, calc(0.055 * var(--w, 1) * var(--int)));
+  background-image: var(--bg-grain-img);
+  transform: translateZ(0);
+}
+:root:not([data-theme='dark']) .app-bg-grain::before {
+  opacity: min(0.24, calc(0.08 * var(--w, 1) * var(--int)));
+}
+
+/* Слой 1 Dot-Matrix: чистая CSS radial-gradient LED-перфорация 6×6px поверх фонового свечения */
+.app-bg-dm {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle at center,
+    transparent 0 var(--dm-bg-hole),
+    rgba(0, 0, 0, var(--dm-bg-grid)) calc(var(--dm-bg-hole) + 0.5px)
+  );
+  background-size: 6px 6px;
+}
+:root:not([data-theme='dark']) .app-bg-dm {
+  background-image:
+    radial-gradient(
+      circle at center,
+      transparent 0 var(--dm-bg-hole),
+      rgba(245, 242, 252, var(--dm-bg-grid-l)) calc(var(--dm-bg-hole) + 0.5px)
+    ),
+    radial-gradient(
+      circle at center,
+      color-mix(in srgb, var(--bg-k1l) var(--dm-bg-tint-l), transparent) 0 1.05px,
+      transparent 1.4px
+    );
+  background-size: 6px 6px;
+}
+.app-bg.bg-ready .app-bg-dm {
+  transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+}
+:root[data-dm='low'] .app-bg-dm.on,
+:root[data-dm='high'] .app-bg-dm.on {
+  opacity: 1;
+  visibility: visible;
+}
+:root[data-dm='low'] .app-bg.bg-ready .app-bg-dm.on,
+:root[data-dm='high'] .app-bg.bg-ready .app-bg-dm.on {
+  transition: opacity 0.35s ease;
+}
+
+/* Пауза фоновых CSS-анимаций во время прокрутки (плавный скролл без конкуренции с композитором) */
+.app-bg.bg-scrolling .app-bg-mesh,
+.app-bg.bg-scrolling .app-bg-mesh *,
+.app-bg.bg-scrolling .app-bg-orbits,
+.app-bg.bg-scrolling .app-bg-orbits * {
+  animation-play-state: paused !important;
+}
+
+/* Режимы движения */
+.app-bg.motion-calm { --bg-slow: 2.5; }
+.app-bg.motion-off *,
+.app-bg.motion-off *::before,
+.app-bg.motion-off *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-bg *,
+  .app-bg *::before,
+  .app-bg *::after {
+    animation-play-state: paused !important;
+  }
+}
+
+/* ===================== Выбор фона в Настройках ===================== */
+.bg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.bg-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  text-align: left;
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background 0.25s, box-shadow 0.25s, transform 0.35s var(--spring);
+}
+@media (hover: hover) {
+  .bg-opt:hover {
+    background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+    transform: translateY(-1px);
+  }
+}
+.bg-opt[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--lilac) 32%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--lilac) 70%, transparent);
+}
+:root[data-theme='dark'] .bg-opt[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--bg-k2) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--bg-k1) 48%, transparent);
+}
+.bg-opt-t {
+  flex: 1;
+  min-width: 0;
+}
+.bg-opt-t b {
+  display: block;
+  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.bg-opt-t small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.bg-pv {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 14px 11px 14px 11px;
+  background-color: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.bg-pv-none {
+  background-image: var(--wash);
+}
+.bg-pv-mesh {
+  background-image:
+    radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--bg-k2) 70%, transparent), transparent 55%),
+    radial-gradient(circle at 90% 95%, color-mix(in srgb, var(--bg-k1) 50%, transparent), transparent 60%);
+}
+.bg-pv-stars {
+  background-image:
+    radial-gradient(circle at 20% 30%, var(--bg-k1) 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 70% 20%, #fff 0 0.6px, transparent 1px),
+    radial-gradient(circle at 55% 70%, var(--bg-k2) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 85% 60%, #fff 0 0.5px, transparent 1px),
+    radial-gradient(circle at 30% 80%, var(--bg-k1) 0 0.6px, transparent 1px);
+}
+:root:not([data-theme='dark']) .bg-pv-stars {
+  background-image:
+    radial-gradient(circle at 20% 30%, var(--bg-k1l) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 70% 25%, var(--bg-k2l) 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 55% 70%, var(--bg-k1l) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 82% 62%, var(--rose) 0 1.4px, transparent 2px);
+}
+.bg-pv-orbits {
+  background-image: repeating-radial-gradient(circle at 12% 14%, transparent 0 5px, color-mix(in srgb, var(--bg-o1) 60%, transparent) 5px 6px);
+}
+.bg-pv-grain {
+  background-image:
+    radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--bg-kd) 45%, transparent), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.14) 0.7px, transparent 0.7px);
+  background-size: 100% 100%, 4px 4px;
+}
+:root:not([data-theme='dark']) .bg-pv-grain {
+  background-image:
+    radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--bg-k1) 45%, transparent), transparent 70%),
+    radial-gradient(rgba(43, 37, 66, 0.12) 0.7px, transparent 0.7px);
+  background-size: 100% 100%, 4px 4px;
+}
+.bg-pv-harmony {
+  background-image:
+    radial-gradient(circle at 75% 30%, #fff 0 0.6px, transparent 1px),
+    radial-gradient(circle at 40% 75%, var(--bg-k1) 0 0.7px, transparent 1.2px),
+    repeating-radial-gradient(circle at 12% 14%, transparent 0 7px, color-mix(in srgb, var(--bg-o1) 40%, transparent) 7px 8px),
+    radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--bg-k2) 60%, transparent), transparent 60%);
+}
+
+.bg-int-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.bg-int-row > span {
+  font-size: 14.5px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 560px) {
+  .bg-grid {
+    grid-template-columns: 1fr;
+  }
+}

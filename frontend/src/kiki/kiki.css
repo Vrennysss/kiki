@@ -1,0 +1,45 @@
+/* Стили KIKI (чёрная дыра и тёмный неон OLED, из mockups/kiki-blackhole.html) */
+.kiki-host { transform: translateZ(0); backface-visibility: hidden; }
+.kwrap { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.fl, .kk { width: 100%; height: 100%; display: grid; place-items: center; }
+.kk { transform-origin: 50% 90%; }
+
+.bh-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.bh-face { transform-box: view-box; }
+.bh-brow, .bh-zzz, .bh-think-dots { transition: opacity 0.14s ease; }
+.bh-dm-aura { opacity: 0; pointer-events: none; transition: opacity 0.25s ease; }
+:root[data-dm='low'] .bh-dm-aura { opacity: calc(var(--dm-op, 1) * 0.72); }
+:root[data-dm='high'] .bh-dm-aura { opacity: var(--dm-op, 1); }
+
+.fx-jump { animation: k-jump .85s cubic-bezier(.3,.7,.4,1); }
+@keyframes k-jump { 0%{transform:scale(1,1)} 14%{transform:scale(1.14,.84)} 42%{transform:translateY(-46%) scale(.92,1.12)} 70%{transform:translateY(0) scale(1.08,.92)} 85%{transform:scale(.97,1.03)} 100%{transform:scale(1,1)} }
+.fx-spin { animation: k-spinj 1s cubic-bezier(.4,.1,.3,1); }
+@keyframes k-spinj { 0%{transform:scale(1.1,.9)} 25%{transform:translateY(-30%) rotate(-90deg)} 60%{transform:translateY(-34%) rotate(-250deg)} 100%{transform:translateY(0) rotate(-360deg)} }
+.fx-no { animation: k-no .9s ease-in-out; }
+@keyframes k-no { 0%,100%{transform:translateX(0) rotate(0)} 15%{transform:translateX(-7%) rotate(-7deg)} 35%{transform:translateX(7%) rotate(7deg)} 55%{transform:translateX(-6%) rotate(-5deg)} 75%{transform:translateX(5%) rotate(4deg)} }
+.fx-nod { animation: k-nod 1s ease-in-out; }
+@keyframes k-nod { 0%,100%{transform:translateY(0) scaleY(1)} 20%{transform:translateY(7%) scaleY(.93)} 40%{transform:translateY(0)} 60%{transform:translateY(7%) scaleY(.93)} 80%{transform:translateY(0)} }
+.fx-wiggle { animation: k-wig 1s ease-in-out; }
+@keyframes k-wig { 0%,100%{transform:rotate(0)} 15%{transform:rotate(-9deg)} 35%{transform:rotate(9deg)} 55%{transform:rotate(-7deg)} 75%{transform:rotate(5deg)} }
+.fx-bounce { animation: k-bnc .5s ease-out 3; }
+@keyframes k-bnc { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-26%)} }
+.fx-heart { animation: k-hb .6s ease-in-out 3; }
+@keyframes k-hb { 0%,100%{transform:scale(1)} 30%{transform:scale(1.14)} 55%{transform:scale(.98)} 75%{transform:scale(1.08)} }
+.fx-pop { animation: k-pop .5s var(--spring); }
+@keyframes k-pop { 0%{transform:scale(.85)} 60%{transform:scale(1.08)} 100%{transform:scale(1)} }
+.fx-tilt { transform: rotate(11deg); transition: transform .5s var(--spring); }
+.fx-wobble { animation: k-wob 1.1s ease-in-out infinite; }
+@keyframes k-wob { 0%,100%{transform:rotate(-7deg)} 50%{transform:rotate(7deg)} }
+.fx-ring { animation: k-ringb .22s ease-in-out infinite alternate; }
+@keyframes k-ringb { from{transform:rotate(-4deg)} to{transform:rotate(4deg)} }
+
+/* парение и конфетти */
+.fl.loop-float { animation: k-drift 5.2s ease-in-out infinite alternate; }
+.fl.loop-float.calm { animation-duration: 8s; }
+.fl.k-scroll-pause { animation-play-state: paused !important; }
+@keyframes k-drift { from{transform:translateY(3%) rotate(-1.6deg)} to{transform:translateY(-5%) rotate(1.6deg)} }
+@media (prefers-reduced-motion: reduce) {
+  .fl.loop-float { animation: none; }
+}
+.kcf { position: absolute; pointer-events: none; }
+#kcf { position: fixed; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; }

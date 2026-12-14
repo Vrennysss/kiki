@@ -1,0 +1,196 @@
+/* Стеклянный стиль, как в iOS: матовые полупрозрачные панели поверх мягкого цветного фона.
+   Подключается последним и переопределяет поверхности из остальных файлов. */
+:root {
+  --glass: rgba(255, 255, 255, 0.88);
+  --glass-strong: rgba(255, 255, 255, 0.94);
+  --glass-chrome: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(104, 70, 212, 0.14);
+  --glass-shadow: 0 10px 26px -14px rgba(70, 50, 130, 0.24);
+  --blur: blur(14px);
+  --r-glass: 28px;
+  --wash:
+    radial-gradient(58% 46% at 10% 6%, rgba(213, 198, 250, 0.95), transparent 72%),
+    radial-gradient(48% 42% at 94% 14%, rgba(186, 223, 250, 0.9), transparent 72%),
+    radial-gradient(54% 48% at 86% 96%, rgba(248, 195, 217, 0.85), transparent 72%),
+    radial-gradient(46% 42% at 6% 90%, rgba(183, 234, 211, 0.75), transparent 72%);
+}
+:root[data-theme='dark'] {
+  --glass: rgba(11, 10, 20, 0.88);
+  --glass-strong: rgba(14, 12, 24, 0.94);
+  --glass-chrome: rgba(18, 16, 30, 0.74);
+  --glass-edge: rgba(213, 198, 250, 0.18);
+  --glass-border: rgba(213, 198, 250, 0.16);
+  --glass-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.78);
+  --wash:
+    radial-gradient(56% 44% at 10% 6%, rgba(160, 130, 240, 0.26), transparent 72%),
+    radial-gradient(46% 40% at 94% 14%, rgba(90, 160, 235, 0.2), transparent 72%),
+    radial-gradient(52% 46% at 86% 96%, rgba(240, 120, 170, 0.18), transparent 72%),
+    radial-gradient(44% 40% at 6% 90%, rgba(90, 210, 170, 0.14), transparent 72%);
+}
+html { background: var(--wash) no-repeat, var(--bg); min-height: 100%; }
+body { background: transparent; }
+
+/* Прокручиваемые поверхности: чистая полупрозрачная космическая подложка без backdrop-filter (плавный скролл без моргания) */
+.glass, .panel, .list, .icon-btn, .agenda, .newtile {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-border), inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+:root[data-theme='dark'] .glass, :root[data-theme='dark'] .panel, :root[data-theme='dark'] .list, :root[data-theme='dark'] .icon-btn,
+:root[data-theme='dark'] .agenda, :root[data-theme='dark'] .newtile {
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--glass-shadow);
+}
+/* Фиксированный и модальный хром (десктоп): деликатное размытие; на сенсорных устройствах отключается полностью */
+.rail, dialog, .tf-list, .toast {
+  background: var(--glass-chrome);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 0 0 1px var(--glass-border), inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
+}
+:root[data-theme='dark'] .rail, :root[data-theme='dark'] .tf-list, :root[data-theme='dark'] .toast {
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--glass-shadow);
+}
+.panel, .list, .agenda, .newtile { border-radius: var(--r-glass); }
+.icon-btn { border-radius: 50%; }
+
+/* окна: плотнее, чтобы текст читался */
+dialog { background: var(--glass-strong); border-radius: 32px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-edge), 0 40px 90px -30px rgba(40, 20, 90, 0.55); }
+:root[data-theme='dark'] dialog { box-shadow: inset 0 0 0 1px var(--glass-edge), 0 40px 90px -30px #000; }
+dialog::backdrop { background: rgba(30, 20, 60, 0.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.tf-list { background: var(--glass-strong); border-radius: 22px; }
+.toast { background: var(--glass-strong); color: var(--ink); }
+
+/* верхняя полоса: без своей рамки, размытие плавно растворяется вниз и тянется на всю ширину */
+body { overflow-x: clip; }
+.top { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.top::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; z-index: -1; pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 94%, transparent), color-mix(in srgb, var(--bg) 78%, transparent));
+}
+/* боковая панель */
+.rail { z-index: 13; margin: 12px 0 12px 12px; height: calc(100dvh - 24px); padding: 18px 0; border-radius: 34px; }
+.nav a { border-radius: 20px; }
+.nav a.active { background: color-mix(in srgb, var(--lilac) 70%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 16px -8px var(--lilac); }
+:root[data-theme='dark'] .nav a.active { background: color-mix(in srgb, var(--lilac) 22%, transparent); }
+
+/* поля и переключатели: матовые вставки внутри стекла */
+.fld input, .fld select, .note-body, .rt-edit, .tagbox, .seg { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.fld input, .fld select { border-radius: 16px; }
+.seg { border-radius: 18px; }
+.seg button { border-radius: 14px; }
+.seg button.on { background: var(--glass-strong); box-shadow: 0 2px 8px -2px rgba(40, 20, 90, 0.25), inset 0 0 0 1px var(--glass-edge); }
+.btn { border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+@media (hover: hover) { .btn:hover { border-radius: 18px; } }
+.btn.ghost { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.mini { border-radius: 14px; }
+
+/* клетки и плашки календаря */
+@media (hover: hover) { .mc:hover { background: color-mix(in srgb, var(--lilac) 18%, transparent); } }
+/* .cchip использует полупрозрачную подложку из calendar.css без backdrop-filter */
+
+/* разметка на телефоне */
+.fab { display: none; }
+
+@media (max-width: 720px) {
+  :root { --r-glass: 26px; }
+  .app { padding-top: 0; }
+  .rail {
+    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none; width: auto; margin: 0; height: auto;
+    padding: 6px 8px; border-radius: 30px; justify-content: center;
+  }
+  .nav { flex: 1; justify-content: space-between; gap: 2px; }
+  .nav a { flex: 1; max-width: 54px; width: auto; height: 46px; }
+  .top { padding-top: calc(10px + env(safe-area-inset-top)); }
+  main { padding-inline: 14px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 26px; }
+  .panel { padding: 18px; }
+
+  /* окно становится листом снизу */
+  dialog { margin: auto auto 0; width: 100%; max-width: none; max-height: 92dvh; border-radius: 30px 30px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); }
+  dialog[open] { animation: sheetup 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  /* календарь */
+  .cal-head { align-items: stretch; }
+  .cal-head > div:first-child { width: 100%; }
+  .cal-head .acts { width: 100%; flex-wrap: nowrap; align-items: center; }
+  .cal-head .acts .weekbar { flex: 1; flex-wrap: nowrap; justify-content: space-between; min-width: 0; }
+  .cal-head .acts .weekbar .mini { flex: 1; height: 44px; font-size: 22px; line-height: 1; }
+  .cal-head .acts .add-ev { display: none; }
+  .cal-view { margin-top: 12px !important; }
+  .cal-view .seg { display: flex; width: 100%; }
+  .cal-view .seg button { flex: 1; padding-inline: 6px; }
+  .cchips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -14px; padding: 2px 14px; scrollbar-width: none; }
+  .cchips::-webkit-scrollbar { display: none; }
+  .cchip { flex: none; }
+
+  .fab {
+    display: grid; place-items: center; position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 11;
+    width: 56px; height: 56px; border-radius: 50%; color: #2b2542; background: color-mix(in srgb, var(--lilac) 92%, var(--surface));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 10px 22px -8px rgba(110, 80, 220, 0.55); transition: transform 0.35s var(--spring);
+  }
+  .fab:active { transform: scale(0.92); }
+  .fab svg { width: 26px; height: 26px; }
+
+  /* месяц: числа и точки, подробности под сеткой */
+  .month { padding: 6px 4px 8px; margin-top: 12px; overflow: visible; }
+  .month .mgrid { min-width: 0; }
+  .month .mh { padding: 6px 0 4px; font-size: 12px; }
+  .month .mc { min-height: 56px; padding: 3px 0 4px; border: 0; align-items: center; justify-content: flex-start; gap: 2px; border-radius: 16px; }
+  @media (hover: hover) { .month .mc:hover { background: transparent; } }
+  .month .mhead { justify-content: center; padding: 0; }
+  .month .mspl, .month .madd { display: none; }
+  .month .md { width: 32px; height: 32px; font-size: 15px; }
+  .month .mc.sel .md { box-shadow: 0 0 0 2px var(--ink); }
+  .month .mc.today.sel .md { box-shadow: 0 0 0 2px var(--ink); }
+  .month .mc.sel { background: color-mix(in srgb, var(--lilac) 26%, transparent); }
+  .mdots { display: flex; gap: 3px; align-items: center; justify-content: center; min-height: 8px; position: relative; z-index: 1; }
+  .mdots .dot { width: 7px; height: 7px; }
+  .mdots b { font-size: 10px; line-height: 1; color: var(--ink-2); }
+  .month .msp { inset: 4px 0 4px; }
+  .month .msp.st { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
+  .month .msp.en { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+
+  .agenda { margin-top: 12px; padding: 16px 14px 14px; }
+  .ag-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .ag-h h2 { font-size: 16px; }
+  .ag-h .mini { white-space: nowrap; flex: none; }
+  .ag-l { display: grid; gap: 8px; margin-top: 12px; }
+  .ag-i { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 18px; text-align: left; background: color-mix(in srgb, var(--c) 30%, var(--glass)); }
+  :root[data-theme='dark'] .ag-i { background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent); }
+  .ag-bar { width: 4px; align-self: stretch; border-radius: 3px; background: var(--c); flex: none; }
+  .ag-bar.hatch { background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 6px); }
+  .ag-time { flex: none; min-width: 54px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .ag-t { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+  .ag-t small { display: block; font-size: 12.5px; color: var(--ink-2); }
+  .ag-i.done .ag-t { text-decoration: line-through; opacity: 0.6; }
+  .ag-add { margin-top: 12px; }
+
+  /* неделя: колонки шире экрана, листаются пальцем */
+  .cal { padding: 10px 0 8px; border-radius: 26px; margin-top: 12px; scroll-snap-type: x proximity; }
+  .calgrid, .allday { grid-template-columns: 38px repeat(7, minmax(112px, 1fr)); min-width: 830px; }
+  .calgrid.one, .allday.one { grid-template-columns: 38px minmax(0, 1fr); min-width: 0; }
+  .hours span { right: 4px; font-size: 11px; }
+  .col, .dayh { scroll-snap-align: start; }
+  .year { gap: 12px; }
+}
+@keyframes sheetup { from { opacity: 0; transform: translateY(60px); } }
+
+/* значки вместо подписей на телефоне и отклик на касание */
+.ib { display: none; }
+body { -webkit-tap-highlight-color: transparent; }
+@media (max-width: 720px) {
+  .ib { display: inline-flex; }
+  .ib svg { width: 20px; height: 20px; }
+  .lbl { display: none; }
+  .btn:has(> .lbl), .mini:has(> .lbl) { min-width: 44px; height: 44px; padding: 0 12px; border-radius: 16px; }
+  .mini:has(> .lbl) { min-width: 40px; height: 40px; }
+  .acts .btn:has(> .lbl), .notebar .btn:has(> .lbl) { flex: none; }
+  .btn svg.ico { width: 22px; height: 22px; }
+  .acts { gap: 8px; }
+  .weekbar .mini:has(> .lbl) { flex: 1; }
+}
+@media (hover: none) {
+  .btn:active, .mini:active, .icon-btn:active, .tile:active, .paper:active, .row:active { transform: scale(0.97); }
+  .row:active { background: var(--surface-2); }
+}

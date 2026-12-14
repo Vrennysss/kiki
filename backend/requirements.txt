@@ -1,0 +1,9 @@
+Django==5.2.*
+djangorestframework==3.16.*
+psycopg[binary]==3.2.*
+gunicorn==23.0.*
+whitenoise==6.9.*
+pywebpush==2.*
+Pillow>=11,<13
+cryptography>=43
+requests>=2.32

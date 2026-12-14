@@ -1,0 +1,892 @@
+/* заметки-бумажки */
+.note-tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+.note-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+.nt-cnt {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  font-family: var(--led-font); font-size: 12px; font-weight: var(--led-w); letter-spacing: var(--led-ls);
+  background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2);
+}
+.note-tabs button.on .nt-cnt { background: var(--lilac); color: #2b2542; }
+:root[data-theme='dark'] .nt-cnt { background: rgba(255, 255, 255, 0.08); }
+:root[data-theme='dark'] .note-tabs button.on .nt-cnt { background: color-mix(in srgb, var(--lilac) 28%, transparent); color: var(--lilac); }
+.note-tabs-row + .notebar, .trash-bar + .notebar { margin-top: 16px; }
+
+.trash-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 12px 16px;
+  border-radius: 22px 18px 22px 18px; background: color-mix(in srgb, var(--peach) 32%, var(--surface));
+  color: var(--ink); font-size: 14.5px;
+}
+:root[data-theme='dark'] .trash-bar {
+  background: color-mix(in srgb, var(--peach) 10%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 24%, transparent);
+}
+.trash-bar .tb-ico {
+  width: 32px; height: 32px; border-radius: 12px 10px 12px 10px; display: grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--peach) 55%, var(--surface)); color: #2b2542;
+}
+:root[data-theme='dark'] .trash-bar .tb-ico { background: color-mix(in srgb, var(--peach) 18%, transparent); color: var(--peach); }
+.trash-bar .tb-ico .ico { width: 18px; height: 18px; }
+.trash-bar .tb-txt { flex: 1 1 220px; min-width: 0; }
+.paper .trash-left { margin-left: auto; font-weight: 500; }
+
+.notebar { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; align-items: center; }
+.nsearch { flex: 1 1 260px; min-width: 0; height: 48px; border-radius: 18px 14px 18px 14px; border: 0; padding: 0 18px; background: var(--surface); box-shadow: var(--shadow); font: inherit; font-size: 16px; color: var(--ink); }
+:root[data-theme='dark'] .nsearch { box-shadow: inset 0 0 0 1px var(--line); }
+.nsearch::placeholder { color: var(--ink-2); opacity: 0.8; }
+.tagbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.chip.tg { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; padding: 5px 12px; cursor: pointer; transition: transform 0.3s var(--spring); }
+@media (hover: hover) { .chip.tg:hover { transform: translateY(-1px); } }
+.chip.tg.on { background: var(--lilac); color: #2b2542; box-shadow: none; }
+.chip.tg small { opacity: 0.6; margin-left: 2px; }
+
+.papers { columns: 3 260px; column-gap: 18px; margin-top: 22px; }
+
+/* Космический стиль «Звёздная карта» (Star Chart) — акценты для светлой темы */
+.paper,
+dialog.note-paper-dlg {
+  --cd: color-mix(in srgb, var(--c, var(--lilac)) 58%, #2b2542);
+}
+.paper.c-lilac,  dialog.note-paper-dlg.c-lilac  { --cd: #6c4cd6; }
+.paper.c-mint,   dialog.note-paper-dlg.c-mint   { --cd: #248a62; }
+.paper.c-peach,  dialog.note-paper-dlg.c-peach  { --cd: #c95d38; }
+.paper.c-sky,    dialog.note-paper-dlg.c-sky    { --cd: #2573b8; }
+.paper.c-butter, dialog.note-paper-dlg.c-butter { --cd: #a67c08; }
+.paper.c-rose,   dialog.note-paper-dlg.c-rose   { --cd: #be3b73; }
+
+.paper {
+  position: relative;
+  overflow: hidden;
+  contain: layout style;
+  display: block; width: 100%; text-align: left; break-inside: avoid; margin: 0 0 18px; padding: 18px 20px 14px; cursor: pointer;
+  border-radius: 22px 8px 22px 22px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 32%, rgba(255, 255, 255, 0.92)) 0%, rgba(255, 255, 255, 0.9) 36%, rgba(255, 255, 255, 0.94) 100%);
+  color: #2b2542;
+  border: 1px solid color-mix(in srgb, var(--cd) 28%, rgba(43, 37, 66, 0.08));
+  box-shadow: 0 10px 24px -14px rgba(55, 38, 110, 0.2);
+  transition: transform 0.35s var(--spring), box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.paper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cd) 28%, var(--cd) 72%, transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
+.paper::after {
+  content: '';
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cd);
+  opacity: 0.75;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .paper:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--cd) 48%, rgba(43, 37, 66, 0.1));
+    box-shadow: 0 20px 38px -18px rgba(55, 38, 110, 0.3);
+  }
+}
+.paper h2 { font-size: 17px; line-height: 1.25; margin-bottom: 6px; padding-right: 18px; overflow-wrap: anywhere; }
+.paper .pbody { overflow-wrap: anywhere; font-size: 15px; line-height: 1.45; max-height: 13.2em; overflow: hidden; }
+.paper .chips { margin-top: 10px; }
+.paper .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 42%, transparent);
+  color: #2b2542;
+  border: 1px solid color-mix(in srgb, var(--cd) 18%, transparent);
+}
+.paper .rt ul.todo li::before { border-color: var(--cd); opacity: 0.78; }
+.paper .rt ul.todo li.done::before {
+  opacity: 1;
+  border-color: var(--cd);
+  background: var(--cd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+.paper .rt-img img { background: rgba(43, 37, 66, 0.06); }
+.pfoot {
+  display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 10px;
+  border-top: 1px solid rgba(43, 37, 66, 0.09);
+  font-size: 12.5px; color: #6a6485; flex-wrap: wrap;
+}
+.pfoot > span:first-child {
+  font-family: var(--led-font);
+  font-weight: var(--led-w);
+  letter-spacing: var(--led-ls);
+}
+.pfoot .stack { display: inline-flex; align-items: center; margin-left: auto; gap: 0; padding-top: 0; }
+.pfoot .stack svg { width: 15px; height: 15px; margin-right: 4px; }
+.pfoot .stack .av { margin-left: -6px; box-shadow: 0 0 0 2px #ffffff; }
+
+:root[data-theme='dark'] .paper {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 11%, rgba(12, 11, 20, 0.9)) 0%, rgba(11, 10, 20, 0.88) 36%, rgba(9, 8, 16, 0.92) 100%);
+  color: #f2effb;
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 34%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--c, var(--lilac)) 22%, transparent), 0 10px 24px -16px rgba(0, 0, 0, 0.8);
+}
+:root[data-theme='dark'] .paper::before {
+  background: linear-gradient(90deg, transparent, var(--c, var(--lilac)) 28%, var(--c, var(--lilac)) 72%, transparent);
+  opacity: 1;
+}
+:root[data-theme='dark'] .paper::after {
+  background: var(--c, var(--lilac));
+  opacity: 1;
+  box-shadow: 0 0 8px var(--c, var(--lilac));
+}
+@media (hover: hover) {
+  :root[data-theme='dark'] .paper:hover {
+    border-color: color-mix(in srgb, var(--c, var(--lilac)) 62%, transparent);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, var(--c, var(--lilac)) 36%, transparent),
+      0 22px 46px -20px rgba(0, 0, 0, 0.96),
+      0 0 24px -12px color-mix(in srgb, var(--c, var(--lilac)) 45%, transparent);
+  }
+}
+:root[data-theme='dark'] .paper h2 { color: #ffffff; }
+:root[data-theme='dark'] .paper .pbody { color: rgba(242, 239, 251, 0.88); }
+:root[data-theme='dark'] .paper .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 12%, transparent);
+  color: var(--c, var(--lilac));
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 24%, transparent);
+}
+:root[data-theme='dark'] .paper .rt ul.todo li::before {
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 65%, transparent);
+  opacity: 0.9;
+}
+:root[data-theme='dark'] .paper .rt ul.todo li.done::before {
+  opacity: 1;
+  border-color: var(--c, var(--lilac));
+  background: var(--c, var(--lilac)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%23141122' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+:root[data-theme='dark'] .paper .rt-img img { background: rgba(255, 255, 255, 0.06); }
+:root[data-theme='dark'] .paper .pfoot { border-top-color: rgba(255, 255, 255, 0.08); color: var(--ink-2); }
+:root[data-theme='dark'] .paper .pfoot .stack .av { box-shadow: 0 0 0 2px #0b0a13; }
+
+/* Слой 3 Dot-Matrix: микро-перфорация 4×4px строго в цветном верхнем горизонте карточек заметок */
+:root[data-dm='low'] .paper:not(.has-cvr-bg),
+:root[data-dm='high'] .paper:not(.has-cvr-bg) {
+  background-image:
+    linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.48) 28%, rgba(255, 255, 255, 0.92) 52%, rgba(255, 255, 255, 0.94) 100%),
+    radial-gradient(circle at center, color-mix(in srgb, var(--cd) var(--dm-note-dot), transparent) 0 1.05px, transparent 1.45px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 32%, rgba(255, 255, 255, 0.92)) 0%, rgba(255, 255, 255, 0.9) 36%, rgba(255, 255, 255, 0.94) 100%);
+  background-size: 100% 100%, 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'][data-dm='low'] .paper:not(.has-cvr-bg),
+:root[data-theme='dark'][data-dm='high'] .paper:not(.has-cvr-bg) {
+  background-image:
+    linear-gradient(180deg, transparent 0%, rgba(11, 10, 20, 0.5) 28%, rgba(10, 9, 18, 0.92) 52%, rgba(9, 8, 16, 0.94) 100%),
+    radial-gradient(circle at center, color-mix(in srgb, var(--c, var(--lilac)) var(--dm-note-dot), transparent) 0 1.05px, transparent 1.45px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 11%, rgba(12, 11, 20, 0.9)) 0%, rgba(11, 10, 20, 0.88) 36%, rgba(9, 8, 16, 0.92) 100%);
+  background-size: 100% 100%, 4px 4px, 100% 100%;
+}
+
+@media (max-width: 720px) {
+  .papers { columns: 2; column-gap: 10px; margin-top: 16px; }
+  .paper { margin-bottom: 10px; padding: 12px 13px 10px; border-radius: 18px 6px 18px 18px; }
+  .paper::before { left: 10px; right: 10px; }
+  .paper::after { top: 10px; right: 10px; width: 6px; height: 6px; }
+  @media (hover: hover) { .paper:hover { transform: none; } }
+  .paper h2 { font-size: 14.5px; margin-bottom: 4px; padding-right: 14px; }
+  .paper .pbody { font-size: 13px; line-height: 1.35; max-height: 11em; }
+  .paper .chips { margin-top: 8px; gap: 4px; }
+  .paper .chip { font-size: 11px; padding: 2px 7px; }
+  .pfoot { margin-top: 8px; padding-top: 8px; font-size: 11px; gap: 6px; }
+  .pfoot .stack .av { --s: 18px; }
+  .note-tabs-row { margin-top: 14px; }
+  .note-tabs button { padding: 6px 11px; font-size: 13.5px; }
+  .trash-bar { padding: 10px 12px; gap: 10px; font-size: 13.5px; }
+}
+
+/* окно заметки */
+.note-body { display: block; width: 100%; margin-top: 5px; padding: 14px 16px; border: 0; border-radius: 20px 16px 20px 16px; background: var(--surface-2); font: inherit; font-size: 16px; line-height: 1.45; color: var(--ink); resize: vertical; min-height: 140px; }
+.note-body::placeholder { color: var(--ink-2); opacity: 0.8; }
+.tagbox { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; padding: 8px 10px; border-radius: 18px 14px 18px 14px; background: var(--surface-2); }
+.tagbox .chip.tg { cursor: default; padding: 4px 6px 4px 11px; }
+.tagbox .chip.tg button { width: 20px; height: 20px; border-radius: 50%; line-height: 1; color: inherit; opacity: 0.7; }
+@media (hover: hover) { .tagbox .chip.tg button:hover { opacity: 1; background: var(--surface-2); } }
+.fld .tagbox input { display: inline-block; width: auto; flex: 1 1 110px; min-width: 90px; height: 32px; margin: 0; padding: 0 6px; background: transparent; font-size: 15px; }
+.note-share { margin-top: 20px; padding-top: 4px; border-top: 1px solid var(--line); }
+.note-share h3 { font-size: 15px; margin: 14px 0 4px; }
+.nm-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; flex-wrap: wrap; font-size: 15px; }
+.nm-row .grow { flex: 1 1 120px; min-width: 0; }
+.trash-notice {
+  margin-top: 12px; padding: 10px 14px; border-radius: 18px 14px 18px 14px; font-size: 14px;
+  background: color-mix(in srgb, var(--peach) 30%, var(--surface-2)); color: var(--ink);
+}
+:root[data-theme='dark'] .trash-notice {
+  background: color-mix(in srgb, var(--peach) 12%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 24%, transparent);
+  color: var(--peach);
+}
+.note-form .fbtns { align-items: center; }
+
+/* окно редактирования заметки: широкое и просторное на десктопе (1366–1920px) */
+dialog.note-edit-dlg {
+  width: min(860px, calc(100vw - 40px));
+  padding: 28px 32px 24px;
+}
+dialog.note-edit-dlg .note-form,
+dialog.note-edit-dlg .fld {
+  min-width: 0;
+}
+dialog.note-edit-dlg .rt-edit {
+  min-height: 240px;
+  max-height: 50vh;
+}
+dialog.note-edit-dlg .note-cgrid {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  max-height: 200px;
+}
+dialog.note-edit-dlg .note-cgrid button {
+  height: 64px;
+}
+@media (min-width: 760px) {
+  dialog.note-edit-dlg .note-edit-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: 14px;
+  }
+  dialog.note-edit-dlg .note-edit-row > .fld {
+    margin-top: 0;
+  }
+}
+
+/* view mode: <dialog> в стиле «Звёздная карта» (Star Chart) */
+dialog.note-paper-dlg {
+  width: min(640px, calc(100vw - 32px));
+  overflow: hidden;
+  border-radius: 24px 10px 24px 24px;
+  padding: 24px 26px 20px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 34%, #ffffff) 0%, rgba(255, 255, 255, 0.96) 34%, #ffffff 100%);
+  color: #2b2542;
+  border: 1px solid color-mix(in srgb, var(--cd) 30%, rgba(43, 37, 66, 0.1));
+  box-shadow: 0 24px 60px -20px rgba(40, 20, 90, 0.42);
+}
+dialog.note-paper-dlg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20px;
+  right: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cd) 28%, var(--cd) 72%, transparent);
+  opacity: 0.72;
+  pointer-events: none;
+}
+dialog.note-paper-dlg::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cd);
+  opacity: 0.75;
+  pointer-events: none;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 12%, #0c0b14) 0%, rgba(12, 11, 20, 0.96) 34%, rgba(9, 8, 15, 0.98) 100%);
+  color: #f2effb;
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 36%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--c, var(--lilac)) 24%, transparent),
+    0 24px 64px -20px rgba(0, 0, 0, 0.92),
+    0 0 36px -14px color-mix(in srgb, var(--c, var(--lilac)) 42%, transparent);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg::before {
+  background: linear-gradient(90deg, transparent, var(--c, var(--lilac)) 28%, var(--c, var(--lilac)) 72%, transparent);
+  opacity: 1;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg::after {
+  background: var(--c, var(--lilac));
+  opacity: 1;
+  box-shadow: 0 0 8px var(--c, var(--lilac));
+}
+:root[data-dm='low'] dialog.note-paper-dlg:not(.has-cvr-bg),
+:root[data-dm='high'] dialog.note-paper-dlg:not(.has-cvr-bg) {
+  background-image:
+    linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.5) 24%, #ffffff 44%, #ffffff 100%),
+    radial-gradient(circle at center, color-mix(in srgb, var(--cd) var(--dm-note-dot), transparent) 0 1.05px, transparent 1.45px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 34%, #ffffff) 0%, rgba(255, 255, 255, 0.96) 34%, #ffffff 100%);
+  background-size: 100% 100%, 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'][data-dm='low'] dialog.note-paper-dlg:not(.has-cvr-bg),
+:root[data-theme='dark'][data-dm='high'] dialog.note-paper-dlg:not(.has-cvr-bg) {
+  background-image:
+    linear-gradient(180deg, transparent 0%, rgba(12, 11, 20, 0.52) 24%, rgba(10, 9, 17, 0.96) 44%, rgba(9, 8, 15, 0.98) 100%),
+    radial-gradient(circle at center, color-mix(in srgb, var(--c, var(--lilac)) var(--dm-note-dot), transparent) 0 1.05px, transparent 1.45px),
+    linear-gradient(180deg, color-mix(in srgb, var(--c, var(--lilac)) 12%, #0c0b14) 0%, rgba(12, 11, 20, 0.96) 34%, rgba(9, 8, 15, 0.98) 100%);
+  background-size: 100% 100%, 4px 4px, 100% 100%;
+}
+dialog.note-paper-dlg .note-view-title {
+  font-size: 20px;
+  line-height: 1.25;
+  margin: 0 0 10px;
+  padding-right: 20px;
+  overflow-wrap: anywhere;
+  color: #2b2542;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .note-view-title { color: #ffffff; }
+dialog.note-paper-dlg .note-view-body { margin-top: 0; }
+dialog.note-paper-dlg .note-view-body .rt-wrap { margin-top: 0; }
+dialog.note-paper-dlg .note-view-body .rt-edit.ro {
+  background: transparent;
+  color: #2b2542;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-height: 55vh;
+  overflow-y: auto;
+  line-height: 1.55;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .note-view-body .rt-edit.ro { color: rgba(242, 239, 251, 0.92); }
+dialog.note-paper-dlg .note-view-body .rt-edit.ro a { color: var(--cd); text-decoration: underline; }
+:root[data-theme='dark'] dialog.note-paper-dlg .note-view-body .rt-edit.ro a { color: var(--c, var(--lilac)); }
+dialog.note-paper-dlg .note-view-body .rt-edit.ro .rt-img img { background: rgba(43, 37, 66, 0.06); }
+:root[data-theme='dark'] dialog.note-paper-dlg .note-view-body .rt-edit.ro .rt-img img { background: rgba(255, 255, 255, 0.06); }
+dialog.note-paper-dlg .rt ul.todo li::before { border-color: var(--cd); opacity: 0.78; }
+dialog.note-paper-dlg .rt ul.todo li.done::before {
+  opacity: 1;
+  border-color: var(--cd);
+  background: var(--cd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .rt ul.todo li::before {
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 65%, transparent);
+  opacity: 0.9;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .rt ul.todo li.done::before {
+  opacity: 1;
+  border-color: var(--c, var(--lilac));
+  background: var(--c, var(--lilac)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%23141122' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat;
+}
+dialog.note-paper-dlg .chips { margin-top: 14px; }
+dialog.note-paper-dlg .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 42%, transparent);
+  color: #2b2542;
+  border: 1px solid color-mix(in srgb, var(--cd) 18%, transparent);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 12%, transparent);
+  color: var(--c, var(--lilac));
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 24%, transparent);
+}
+dialog.note-paper-dlg .pfoot {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(43, 37, 66, 0.09);
+  color: #6a6485;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .pfoot {
+  border-top-color: rgba(255, 255, 255, 0.08);
+  color: var(--ink-2);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .pfoot .stack .av { box-shadow: 0 0 0 2px #0b0a13; }
+dialog.note-paper-dlg .trash-notice {
+  margin-top: 0;
+  margin-bottom: 14px;
+  background: color-mix(in srgb, var(--peach) 28%, rgba(43, 37, 66, 0.04));
+  color: #2b2542;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 45%, transparent);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .trash-notice {
+  margin-top: 0;
+  margin-bottom: 14px;
+  background: color-mix(in srgb, var(--peach) 14%, rgba(255, 255, 255, 0.04));
+  color: var(--peach);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--peach) 28%, transparent);
+}
+dialog.note-paper-dlg .safe {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c, var(--lilac)) 22%, rgba(43, 37, 66, 0.04));
+  color: #2b2542;
+  border: 1px solid color-mix(in srgb, var(--cd) 16%, transparent);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .safe {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 10%, rgba(255, 255, 255, 0.04));
+  color: #f2effb;
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 22%, transparent);
+}
+dialog.note-paper-dlg .note-view-leave { margin-top: 12px; }
+dialog.note-paper-dlg .fbtns {
+  border-top: 1px solid rgba(43, 37, 66, 0.1);
+  padding-top: 14px;
+  margin-top: 16px;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .fbtns { border-top-color: rgba(255, 255, 255, 0.1); }
+dialog.note-paper-dlg .fbtns .btn:not(.ghost) {
+  background: #2b2542;
+  color: #ffffff;
+  box-shadow: none;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .fbtns .btn:not(.ghost) {
+  background: var(--c, var(--lilac));
+  color: #141122;
+  box-shadow: 0 0 20px -6px color-mix(in srgb, var(--c, var(--lilac)) 70%, transparent);
+}
+dialog.note-paper-dlg .fbtns .btn.ghost,
+dialog.note-paper-dlg .fbtns .mini,
+dialog.note-paper-dlg .note-view-leave .btn.ghost,
+dialog.note-paper-dlg .note-view-leave .mini {
+  background: rgba(43, 37, 66, 0.08);
+  color: #2b2542;
+  box-shadow: none;
+}
+:root[data-theme='dark'] dialog.note-paper-dlg .fbtns .btn.ghost,
+:root[data-theme='dark'] dialog.note-paper-dlg .fbtns .mini,
+:root[data-theme='dark'] dialog.note-paper-dlg .note-view-leave .btn.ghost,
+:root[data-theme='dark'] dialog.note-paper-dlg .note-view-leave .mini {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2effb;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+@media (hover: hover) {
+  dialog.note-paper-dlg .fbtns .btn.ghost:hover,
+  dialog.note-paper-dlg .fbtns .mini:hover,
+  dialog.note-paper-dlg .note-view-leave .btn.ghost:hover,
+  dialog.note-paper-dlg .note-view-leave .mini:hover {
+    background: rgba(43, 37, 66, 0.15);
+  }
+  :root[data-theme='dark'] dialog.note-paper-dlg .fbtns .btn.ghost:hover,
+  :root[data-theme='dark'] dialog.note-paper-dlg .fbtns .mini:hover,
+  :root[data-theme='dark'] dialog.note-paper-dlg .note-view-leave .btn.ghost:hover,
+  :root[data-theme='dark'] dialog.note-paper-dlg .note-view-leave .mini:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+}
+@media (max-width: 720px) {
+  dialog.note-paper-dlg { padding: 18px 18px 16px; border-radius: 20px 8px 20px 20px; }
+  dialog.note-paper-dlg::before { left: 14px; right: 14px; }
+  dialog.note-paper-dlg::after { top: 14px; right: 14px; }
+  dialog.note-paper-dlg .note-view-title { font-size: 18px; }
+}
+
+/* форматированный текст и редактор */
+.rt p { margin: 0; min-height: 1.4em; overflow-wrap: anywhere; }
+.rt h3 { font-size: 1.12em; margin: 0.45em 0 0.2em; line-height: 1.3; overflow-wrap: anywhere; }
+.rt ul, .rt ol { margin: 0.2em 0; padding-left: 1.45em; }
+.rt li { overflow-wrap: anywhere; }
+.rt ul.todo { list-style: none; padding-left: 0; }
+.rt ul.todo li { position: relative; padding-left: 30px; min-height: 1.4em; }
+.rt ul.todo li::before { content: ''; position: absolute; left: 2px; top: 0.22em; width: 17px; height: 17px; box-sizing: border-box; border-radius: 6px; border: 2px solid currentColor; opacity: 0.5; }
+.rt ul.todo li.done::before { opacity: 1; border-color: var(--mint); background: var(--mint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%232b2542' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 13px no-repeat; }
+.rt ul.todo li.done { text-decoration: line-through; opacity: 0.6; }
+.rt-edit ul.todo li { cursor: text; }
+.rt-edit:not(.ro) ul.todo li::before { cursor: pointer; }
+.rt-wrap { margin-top: 6px; }
+.rt-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; }
+.rt-b { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 13px 11px 13px 11px; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--ink); font-size: 15px; transition: transform 0.3s var(--spring), background 0.2s; }
+@media (hover: hover) { .rt-b:hover { transform: translateY(-1px); } }
+.rt-b.on { background: var(--lilac); color: #2b2542; }
+.rt-b .rt-h { font: 600 14px var(--display); }
+.rt-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.rt-field { position: relative; }
+.rt-ph { position: absolute; left: 16px; top: 14px; color: var(--ink-2); opacity: 0.8; pointer-events: none; font-size: 16px; }
+.rt-edit { min-height: 180px; max-height: 46vh; overflow-y: auto; padding: 14px 16px; border-radius: 20px 16px 20px 16px; background: var(--surface-2); color: var(--ink); font-size: 16px; line-height: 1.45; outline: none; }
+.rt-edit:focus-visible { box-shadow: 0 0 0 2px var(--lilac); }
+.rt-edit.ro { min-height: 0; }
+
+/* картинки в заметках */
+.rt-img { position: relative; margin: 8px 0; width: fit-content; max-width: 100%; border-radius: 14px; line-height: 0; }
+.rt-img img { display: block; max-width: 100%; max-height: 360px; border-radius: 14px; background: var(--surface-2); }
+.rt-edit.ro .rt-img img { cursor: zoom-in; }
+.rt-x { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border-radius: 50%; background: rgba(20, 14, 40, 0.78); color: #fff; font-size: 19px; line-height: 30px; text-align: center; }
+.rt-up { font-size: 13px; color: var(--ink-2); padding: 0 6px; }
+.rt-edit.drop { box-shadow: 0 0 0 2px var(--lilac), 0 0 24px -4px var(--lilac); background: color-mix(in srgb, var(--lilac) 22%, var(--surface-2)); }
+.paper .rt-img { margin: 6px 0; width: 100%; }
+.paper .rt-img img { width: 100%; max-height: 150px; object-fit: cover; border-radius: 10px; }
+@media (max-width: 720px) { .paper .rt-img img { max-height: 110px; } .rt-x { width: 34px; height: 34px; line-height: 34px; } }
+
+/* космические обложки заметок (шапка / фон) и галерея выбора в NoteDialog */
+.note-cvr-hdr,
+.note-cvr-bg {
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: #060512;
+}
+.note-cvr-hdr img,
+.note-cvr-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Шапка на карточке .paper */
+.paper.has-cvr-hdr::before { z-index: 2; }
+.paper.has-cvr-hdr::after { display: none; }
+.paper.has-cvr-hdr .note-cvr-hdr {
+  position: relative;
+  margin: -18px -20px 14px;
+  height: 96px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cd) 22%, rgba(43, 37, 66, 0.1));
+}
+.paper.has-cvr-hdr .note-cvr-hdr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 5, 18, 0.04) 45%, rgba(6, 5, 18, 0.28) 100%);
+}
+:root[data-dm='low'] .paper.has-cvr-hdr .note-cvr-hdr::after,
+:root[data-dm='high'] .paper.has-cvr-hdr .note-cvr-hdr::after,
+:root[data-dm='low'] dialog.note-paper-dlg.has-cvr-hdr .note-cvr-hdr::after,
+:root[data-dm='high'] dialog.note-paper-dlg.has-cvr-hdr .note-cvr-hdr::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.15px, rgba(6, 5, 14, var(--dm-tile-mask-op)) 1.55px),
+    linear-gradient(180deg, rgba(6, 5, 18, 0.04) 45%, rgba(6, 5, 18, 0.28) 100%);
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'] .paper.has-cvr-hdr .note-cvr-hdr {
+  border-bottom-color: color-mix(in srgb, var(--c, var(--lilac)) 28%, transparent);
+}
+.paper.has-cvr-hdr h2 { padding-right: 0; }
+
+/* Фон на карточке .paper */
+.paper.has-cvr-bg { isolation: isolate; }
+.paper.has-cvr-bg::before,
+.paper.has-cvr-bg::after { z-index: 2; }
+.paper.has-cvr-bg > :not(.note-cvr-bg) { position: relative; z-index: 1; }
+.paper.has-cvr-bg .note-cvr-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.paper.has-cvr-bg .note-cvr-bg img { opacity: 0.78; }
+.paper.has-cvr-bg .note-cvr-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    color-mix(in srgb, var(--c, var(--lilac)) 18%, rgba(255, 255, 255, 0.84)) 46%,
+    rgba(255, 255, 255, 0.93) 100%
+  );
+}
+.paper.has-cvr-bg h2 { text-shadow: 0 1px 10px rgba(255, 255, 255, 0.75); }
+.paper.has-cvr-bg .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 42%, rgba(255, 255, 255, 0.82));
+}
+.paper.has-cvr-bg .pfoot {
+  border-top-color: rgba(43, 37, 66, 0.14);
+  color: #463f63;
+}
+:root[data-theme='dark'] .paper.has-cvr-bg .note-cvr-bg img { opacity: 0.92; }
+:root[data-theme='dark'] .paper.has-cvr-bg .note-cvr-bg::after {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 15, 0.44) 0%,
+    rgba(7, 6, 15, 0.7) 48%,
+    rgba(6, 5, 14, 0.88) 100%
+  );
+}
+:root[data-theme='dark'] .paper.has-cvr-bg h2 {
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgba(4, 3, 12, 0.78);
+}
+:root[data-theme='dark'] .paper.has-cvr-bg .pbody {
+  color: rgba(246, 243, 255, 0.95);
+  text-shadow: 0 1px 8px rgba(4, 3, 12, 0.65);
+}
+:root[data-theme='dark'] .paper.has-cvr-bg .chip {
+  background: rgba(14, 12, 26, 0.72);
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 34%, transparent);
+}
+:root[data-theme='dark'] .paper.has-cvr-bg .pfoot {
+  border-top-color: rgba(255, 255, 255, 0.14);
+  color: rgba(235, 230, 250, 0.82);
+}
+:root[data-dm='low'] .paper.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.42) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.7) 0%,
+      color-mix(in srgb, var(--c, var(--lilac)) 18%, rgba(255, 255, 255, 0.84)) 46%,
+      rgba(255, 255, 255, 0.93) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-dm='high'] .paper.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.72) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.7) 0%,
+      color-mix(in srgb, var(--c, var(--lilac)) 18%, rgba(255, 255, 255, 0.84)) 46%,
+      rgba(255, 255, 255, 0.93) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'][data-dm='low'] .paper.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.44) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(7, 6, 15, 0.44) 0%,
+      rgba(7, 6, 15, 0.7) 48%,
+      rgba(6, 5, 14, 0.88) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'][data-dm='high'] .paper.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.76) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(7, 6, 15, 0.44) 0%,
+      rgba(7, 6, 15, 0.7) 48%,
+      rgba(6, 5, 14, 0.88) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+
+/* Шапка в окне чтения dialog.note-paper-dlg */
+dialog.note-paper-dlg.has-cvr-hdr::before { z-index: 2; }
+dialog.note-paper-dlg.has-cvr-hdr::after { display: none; }
+dialog.note-paper-dlg.has-cvr-hdr .note-cvr-hdr {
+  position: relative;
+  margin: -24px -26px 18px;
+  height: 156px;
+  border-bottom: 1px solid color-mix(in srgb, var(--cd) 24%, rgba(43, 37, 66, 0.1));
+}
+dialog.note-paper-dlg.has-cvr-hdr .note-cvr-hdr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(6, 5, 18, 0.04) 50%, rgba(6, 5, 18, 0.28) 100%);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-hdr .note-cvr-hdr {
+  border-bottom-color: color-mix(in srgb, var(--c, var(--lilac)) 30%, transparent);
+}
+dialog.note-paper-dlg.has-cvr-hdr .note-view-title { padding-right: 0; }
+
+/* Фон в окне чтения dialog.note-paper-dlg */
+dialog.note-paper-dlg.has-cvr-bg { isolation: isolate; }
+dialog.note-paper-dlg.has-cvr-bg::before,
+dialog.note-paper-dlg.has-cvr-bg::after { z-index: 2; }
+dialog.note-paper-dlg.has-cvr-bg .note-form > :not(.note-cvr-bg) { position: relative; z-index: 1; }
+dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg img { opacity: 0.78; }
+dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    color-mix(in srgb, var(--c, var(--lilac)) 16%, rgba(255, 255, 255, 0.86)) 42%,
+    rgba(255, 255, 255, 0.94) 100%
+  );
+}
+dialog.note-paper-dlg.has-cvr-bg .note-view-title {
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.78);
+}
+dialog.note-paper-dlg.has-cvr-bg .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 42%, rgba(255, 255, 255, 0.84));
+}
+dialog.note-paper-dlg.has-cvr-bg .pfoot {
+  border-top-color: rgba(43, 37, 66, 0.14);
+  color: #463f63;
+}
+dialog.note-paper-dlg.has-cvr-bg .fbtns .btn.ghost,
+dialog.note-paper-dlg.has-cvr-bg .fbtns .mini,
+dialog.note-paper-dlg.has-cvr-bg .note-view-leave .mini {
+  background: rgba(255, 255, 255, 0.78);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg img { opacity: 0.9; }
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg::after {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 15, 0.46) 0%,
+    rgba(7, 6, 15, 0.74) 44%,
+    rgba(6, 5, 14, 0.9) 100%
+  );
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .note-view-title {
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgba(4, 3, 12, 0.8);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .note-view-body .rt-edit.ro {
+  color: rgba(248, 245, 255, 0.96);
+  text-shadow: 0 1px 8px rgba(4, 3, 12, 0.65);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .chip {
+  background: rgba(14, 12, 26, 0.76);
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 34%, transparent);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .pfoot {
+  border-top-color: rgba(255, 255, 255, 0.14);
+  color: rgba(235, 230, 250, 0.84);
+}
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .fbtns .btn.ghost,
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .fbtns .mini,
+:root[data-theme='dark'] dialog.note-paper-dlg.has-cvr-bg .note-view-leave .mini {
+  background: rgba(14, 12, 26, 0.72);
+}
+:root[data-dm='low'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.42) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      color-mix(in srgb, var(--c, var(--lilac)) 16%, rgba(255, 255, 255, 0.86)) 42%,
+      rgba(255, 255, 255, 0.94) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-dm='high'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.72) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      color-mix(in srgb, var(--c, var(--lilac)) 16%, rgba(255, 255, 255, 0.86)) 42%,
+      rgba(255, 255, 255, 0.94) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'][data-dm='low'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.44) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(7, 6, 15, 0.46) 0%,
+      rgba(7, 6, 15, 0.74) 44%,
+      rgba(6, 5, 14, 0.9) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-theme='dark'][data-dm='high'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.76) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(7, 6, 15, 0.46) 0%,
+      rgba(7, 6, 15, 0.74) 44%,
+      rgba(6, 5, 14, 0.9) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
+}
+:root[data-dm='high'] .paper.has-cvr-bg .note-cvr-bg img,
+:root[data-dm='high'] dialog.note-paper-dlg.has-cvr-bg .note-cvr-bg img {
+  image-rendering: pixelated;
+}
+
+/* Галерея выбора обложки в NoteDialog */
+.note-cov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.note-cov-head .seg { padding: 3px; }
+.note-cov-head .seg button { padding: 4px 11px; font-size: 13px; border-radius: 13px; }
+.note-cgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  max-height: 170px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.note-cgrid button {
+  position: relative;
+  height: 56px;
+  border-radius: 13px;
+  overflow: hidden;
+  background: var(--surface-2);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  padding: 0;
+  transition: transform 0.28s var(--spring), box-shadow 0.2s;
+}
+.note-cgrid button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.note-cgrid button.none {
+  border: 2px dashed var(--line);
+  padding: 4px 6px;
+  line-height: 1.15;
+  font-weight: 500;
+}
+.note-cgrid-lbl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 5px 3px;
+  font-size: 10px;
+  line-height: 1.15;
+  color: #f6f3ff;
+  background: linear-gradient(180deg, transparent, rgba(6, 5, 18, 0.86) 72%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .note-cgrid button:hover { transform: scale(1.05); }
+}
+.note-cgrid button.on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+}
+:root[data-theme='dark'] .note-cgrid button.on {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--lilac);
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-cgrid button:hover { transform: none; }
+}
+@media (max-width: 720px) {
+  .paper.has-cvr-hdr .note-cvr-hdr { margin: -12px -13px 10px; height: 74px; }
+  dialog.note-edit-dlg,
+  dialog.note-paper-dlg {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+  }
+  dialog.note-edit-dlg {
+    padding: 20px 18px 18px;
+    border-radius: 26px 22px 28px 24px;
+  }
+  dialog.note-edit-dlg .rt-edit {
+    min-height: 160px;
+    max-height: 44vh;
+  }
+  dialog.note-paper-dlg.has-cvr-hdr .note-cvr-hdr { margin: -18px -18px 14px; height: 120px; }
+  .note-cgrid,
+  dialog.note-edit-dlg .note-cgrid {
+    grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+    max-height: 170px;
+    gap: 6px;
+  }
+  .note-cgrid button,
+  dialog.note-edit-dlg .note-cgrid button {
+    height: 50px;
+    border-radius: 11px;
+  }
+}

@@ -1,0 +1,11 @@
+"""Оформление плитки списка: узор, обложка, размер. Ключи совпадают с frontend/src/lib/appearance.ts."""
+
+PATTERNS = ["starfield", "orbits", "stargrid", "nebula", "gravwaves", "dots", "waves", "clouds", "hearts", "stars", "grid", "zigzag", "leaves", "confetti", "paper"]
+COVER_PRESETS = [
+    "blackhole", "nebula", "saturn", "constellation", "moon", "station",
+    "galaxy", "comet", "eclipse", "aurora", "pulsar", "asteroids", "supernova", "wormhole",
+    "observatory", "shuttle", "crystals", "quasar", "binary", "rings", "meteor",
+    "sea", "home", "garden", "night", "party", "books", "paws", "city", "kiki",
+]
+COVER_LAYOUTS = ["hdr", "mark", "bg"]
+TILE_SIZES = ["wide", "big"]

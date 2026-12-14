@@ -1,0 +1,157 @@
+/* Планшетный сенсорный адаптив (Android-планшеты, iPad и др.) */
+@media (min-width: 721px) and (max-width: 1366px) and (pointer: coarse),
+       (hover: none) and (min-width: 721px) {
+  .rail {
+    margin-left: calc(12px + env(safe-area-inset-left));
+    margin-top: calc(12px + env(safe-area-inset-top));
+    margin-bottom: calc(12px + env(safe-area-inset-bottom));
+    height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding-inline: 6px;
+  }
+
+  .rail a,
+  .rail button,
+  .rail-btn {
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  main {
+    padding-top: max(20px, env(safe-area-inset-top));
+    padding-right: max(20px, env(safe-area-inset-right));
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+
+  /* Удобные сенсорные тап-зоны для кнопок действий */
+  .icon-btn,
+  .btn,
+  .tile-edit {
+    min-width: 44px;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  /* На планшете нет :hover — держим кнопки оформления плиток и добавления в день видимыми */
+  .tile-edit {
+    opacity: 1;
+    transform: none;
+  }
+
+  .madd {
+    opacity: 0.92;
+    min-width: 34px;
+    min-height: 34px;
+    touch-action: manipulation;
+  }
+
+  /* Отключаем лишние hover-подпрыгивания на сенсорных экранах */
+  .tile,
+  .paper,
+  .btn,
+  .icon-btn,
+  .rail-btn {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Оптимизация плавности прокрутки на сенсорных устройствах (Android WebView, планшеты, смартфоны):
+   полностью убираем backdrop-filter, тяжёлые многослойные тени и полноэкранное размытие виньетки */
+@media (pointer: coarse), (hover: none) {
+  .rail,
+  .top,
+  .top::before,
+  dialog,
+  dialog::backdrop,
+  .tf-list,
+  .toast,
+  .fab,
+  .glass,
+  .panel,
+  .list,
+  .tile,
+  .paper,
+  .cal,
+  .month,
+  .ym,
+  .agenda,
+  .newtile,
+  .duo-empty,
+  .cchip,
+  .icon-btn,
+  .cv-bg .pane,
+  .rt-x {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .rail {
+    background: var(--glass);
+  }
+
+  dialog,
+  .tf-list,
+  .toast {
+    background: var(--glass-strong);
+  }
+
+  dialog::backdrop {
+    background: rgba(14, 10, 28, 0.54);
+  }
+
+  /* Убираем тяжёлую полноэкранную inset-тень (160–180px blur) на мобильном GPU */
+  .app-bg-mesh::after {
+    display: none;
+  }
+
+  /* Облегчаем тени на прокручиваемых карточках, оставляя чёткую тонкую рамку 1px */
+  .glass,
+  .panel,
+  .list,
+  .agenda,
+  .newtile,
+  .duo-empty {
+    box-shadow: inset 0 0 0 1px var(--glass-border, var(--glass-edge)), 0 4px 14px -8px rgba(55, 38, 110, 0.18);
+  }
+
+  :root[data-theme='dark'] .glass,
+  :root[data-theme='dark'] .panel,
+  :root[data-theme='dark'] .list,
+  :root[data-theme='dark'] .agenda,
+  :root[data-theme='dark'] .newtile,
+  :root[data-theme='dark'] .duo-empty {
+    box-shadow: inset 0 0 0 1px var(--glass-edge), 0 4px 14px -8px rgba(0, 0, 0, 0.6);
+  }
+
+  .tile,
+  .tile.tint {
+    box-shadow: 0 4px 14px -8px rgba(55, 38, 110, 0.18);
+  }
+
+  :root[data-theme='dark'] .tile,
+  :root[data-theme='dark'] .tile.tint {
+    box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.62);
+  }
+
+  .paper,
+  .cal,
+  .month,
+  .ym {
+    box-shadow: 0 4px 14px -8px rgba(55, 38, 110, 0.16);
+  }
+
+  :root[data-theme='dark'] .paper,
+  :root[data-theme='dark'] .cal,
+  :root[data-theme='dark'] .month,
+  :root[data-theme='dark'] .ym {
+    box-shadow: 0 4px 14px -8px rgba(0, 0, 0, 0.6);
+  }
+
+  dialog {
+    box-shadow: inset 0 0 0 1px var(--glass-border, var(--glass-edge)), 0 16px 36px -16px rgba(30, 16, 70, 0.42);
+  }
+
+  :root[data-theme='dark'] dialog {
+    box-shadow: inset 0 0 0 1px var(--glass-edge), 0 16px 36px -14px rgba(0, 0, 0, 0.78);
+  }
+}
