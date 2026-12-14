@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -42 184 184" width="184" height="184" role="img" aria-label="KIKI — Чёрная дыра">
+  <style>
+    .k-float {
+      transform-box: view-box;
+      transform-origin: 50px 52px;
+      animation: k-drift 4.8s ease-in-out infinite alternate;
+    }
+    .k-aura-pulse {
+      transform-box: view-box;
+      transform-origin: 50px 52px;
+      animation: k-aura 3.6s ease-in-out infinite;
+    }
+    .k-photon-pulse {
+      animation: k-photon 3.6s ease-in-out infinite;
+    }
+    .bh-face {
+      transform-box: view-box;
+      transform-origin: 50px 47px;
+      animation: k-glance 7.5s ease-in-out infinite;
+    }
+    .eye-blink {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: k-blink 5.2s ease-in-out infinite;
+    }
+    .bh-pt {
+      will-change: transform, opacity;
+    }
+    @keyframes k-drift {
+      0% { transform: translateY(2.8px) rotate(-1.5deg); }
+      100% { transform: translateY(-4.2px) rotate(1.5deg); }
+    }
+    @keyframes k-aura {
+      0%, 100% { opacity: 0.92; transform: scale(0.985); }
+      50% { opacity: 1; transform: scale(1.03); }
+    }
+    @keyframes k-photon {
+      0%, 100% { opacity: 0.92; }
+      50% { opacity: 1; }
+    }
+    @keyframes k-glance {
+      0%, 42%, 100% { transform: translate(0px, 0px); }
+      50%, 66% { transform: translate(2.6px, -1.2px); }
+      74%, 90% { transform: translate(-2.4px, 0.8px); }
+    }
+    @keyframes k-blink {
+      0%, 45%, 49%, 94%, 100% { transform: scaleY(1); }
+      47% { transform: scaleY(0.1); }
+      96% { transform: scaleY(0.1); }
+    }
+    @keyframes p1-orb{0%{transform:translate(119.29px,43.98px);opacity:0.95}6.25%{transform:translate(108.96px,53.87px);opacity:0.95}12.5%{transform:translate(89.65px,64.39px);opacity:0.95}18.75%{transform:translate(64.31px,73.94px);opacity:0.95}25%{transform:translate(36.79px,81.06px);opacity:0.95}31.25%{transform:translate(11.28px,84.67px);opacity:0.95}37.5%{transform:translate(-8.34px,84.22px);opacity:0.95}43.75%{transform:translate(-19.07px,79.77px);opacity:0.95}50%{transform:translate(-19.29px,72.02px);opacity:0.00}56.25%{transform:translate(-8.96px,62.13px);opacity:0.00}62.5%{transform:translate(10.35px,51.61px);opacity:0.00}68.75%{transform:translate(35.69px,42.06px);opacity:0.00}75%{transform:translate(63.21px,34.94px);opacity:0.00}81.25%{transform:translate(88.72px,31.33px);opacity:0.00}87.5%{transform:translate(108.34px,31.78px);opacity:0.00}93.75%{transform:translate(119.07px,36.23px);opacity:0.95}100%{transform:translate(119.29px,43.98px);opacity:0.95}}.p1{animation:p1-orb 7.6s linear infinite;}@keyframes p2-orb{0%{transform:translate(16.36px,82.65px);opacity:0.95}6.25%{transform:translate(-2.68px,82.66px);opacity:0.95}12.5%{transform:translate(-13.70px,78.91px);opacity:0.95}18.75%{transform:translate(-15.02px,71.98px);opacity:0.00}25%{transform:translate(-6.44px,62.93px);opacity:0.00}31.25%{transform:translate(10.73px,53.12px);opacity:0.00}37.5%{transform:translate(33.88px,44.05px);opacity:0.00}43.75%{transform:translate(59.48px,37.11px);opacity:0.00}50%{transform:translate(83.64px,33.35px);opacity:0.00}56.25%{transform:translate(102.68px,33.34px);opacity:0.00}62.5%{transform:translate(113.70px,37.09px);opacity:0.00}68.75%{transform:translate(115.02px,44.02px);opacity:0.95}75%{transform:translate(106.44px,53.07px);opacity:0.95}81.25%{transform:translate(89.27px,62.88px);opacity:0.95}87.5%{transform:translate(66.12px,71.95px);opacity:0.95}93.75%{transform:translate(40.52px,78.89px);opacity:0.95}100%{transform:translate(16.36px,82.65px);opacity:0.95}}.p2{animation:p2-orb 6.8s linear infinite;}@keyframes p3-orb{0%{transform:translate(-12.66px,63.47px);opacity:0.62}6.25%{transform:translate(6.40px,52.58px);opacity:0.62}12.5%{transform:translate(32.10px,42.52px);opacity:0.28}18.75%{transform:translate(60.53px,34.81px);opacity:0.28}25%{transform:translate(87.35px,30.63px);opacity:0.62}31.25%{transform:translate(108.49px,30.62px);opacity:0.62}37.5%{transform:translate(120.72px,34.78px);opacity:0.62}43.75%{transform:translate(122.19px,42.47px);opacity:0.00}50%{transform:translate(112.66px,52.53px);opacity:0.00}56.25%{transform:translate(93.60px,63.42px);opacity:0.00}62.5%{transform:translate(67.90px,73.48px);opacity:0.00}68.75%{transform:translate(39.47px,81.19px);opacity:0.00}75%{transform:translate(12.65px,85.37px);opacity:0.00}81.25%{transform:translate(-8.49px,85.38px);opacity:0.00}87.5%{transform:translate(-20.72px,81.22px);opacity:0.00}93.75%{transform:translate(-22.19px,73.53px);opacity:0.62}100%{transform:translate(-12.66px,63.47px);opacity:0.62}}.p3{animation:p3-orb 8.4s linear infinite;}@keyframes p4-orb{0%{transform:translate(72.47px,35.44px);opacity:0.28}6.25%{transform:translate(93.40px,33.79px);opacity:0.62}12.5%{transform:translate(107.72px,35.83px);opacity:0.62}18.75%{transform:translate(113.26px,41.24px);opacity:0.62}25%{transform:translate(109.16px,49.20px);opacity:0.00}31.25%{transform:translate(96.06px,58.51px);opacity:0.00}37.5%{transform:translate(75.95px,67.73px);opacity:0.00}43.75%{transform:translate(51.88px,75.47px);opacity:0.00}50%{transform:translate(27.53px,80.56px);opacity:0.00}56.25%{transform:translate(6.60px,82.21px);opacity:0.00}62.5%{transform:translate(-7.72px,80.17px);opacity:0.00}68.75%{transform:translate(-13.26px,74.76px);opacity:0.62}75%{transform:translate(-9.16px,66.80px);opacity:0.62}81.25%{transform:translate(3.94px,57.49px);opacity:0.62}87.5%{transform:translate(24.05px,48.27px);opacity:0.28}93.75%{transform:translate(48.12px,40.53px);opacity:0.28}100%{transform:translate(72.47px,35.44px);opacity:0.28}}.p4{animation:p4-orb 6.3s linear infinite;}@keyframes p5-orb{0%{transform:translate(78.13px,68.55px);opacity:0.95}6.25%{transform:translate(52.04px,76.94px);opacity:0.95}12.5%{transform:translate(25.64px,82.45px);opacity:0.95}18.75%{transform:translate(2.95px,84.24px);opacity:0.95}25%{transform:translate(-12.57px,82.03px);opacity:0.95}31.25%{transform:translate(-18.57px,76.17px);opacity:0.95}37.5%{transform:translate(-14.13px,67.53px);opacity:0.00}43.75%{transform:translate(0.07px,57.45px);opacity:0.00}50%{transform:translate(21.87px,47.45px);opacity:0.00}56.25%{transform:translate(47.96px,39.06px);opacity:0.00}62.5%{transform:translate(74.36px,33.55px);opacity:0.00}68.75%{transform:translate(97.05px,31.76px);opacity:0.00}75%{transform:translate(112.57px,33.97px);opacity:0.00}81.25%{transform:translate(118.57px,39.83px);opacity:0.95}87.5%{transform:translate(114.13px,48.47px);opacity:0.95}93.75%{transform:translate(99.93px,58.55px);opacity:0.95}100%{transform:translate(78.13px,68.55px);opacity:0.95}}.p5{animation:p5-orb 7.2s linear infinite;}@keyframes p6-orb{0%{transform:translate(-10.09px,76.17px);opacity:0.62}6.25%{transform:translate(-9.24px,69.22px);opacity:0.62}12.5%{transform:translate(0.63px,60.56px);opacity:0.62}18.75%{transform:translate(18.01px,51.50px);opacity:0.28}25%{transform:translate(40.26px,43.44px);opacity:0.28}31.25%{transform:translate(64.00px,37.59px);opacity:0.28}37.5%{transform:translate(85.61px,34.85px);opacity:0.62}43.75%{transform:translate(101.79px,35.64px);opacity:0.62}50%{transform:translate(110.09px,39.83px);opacity:0.62}56.25%{transform:translate(109.24px,46.78px);opacity:0.00}62.5%{transform:translate(99.37px,55.44px);opacity:0.00}68.75%{transform:translate(81.99px,64.50px);opacity:0.00}75%{transform:translate(59.74px,72.56px);opacity:0.00}81.25%{transform:translate(36.00px,78.41px);opacity:0.00}87.5%{transform:translate(14.39px,81.15px);opacity:0.00}93.75%{transform:translate(-1.79px,80.36px);opacity:0.00}100%{transform:translate(-10.09px,76.17px);opacity:0.62}}.p6{animation:p6-orb 5.9s linear infinite;}
+    @media (prefers-reduced-motion: reduce) {
+      .k-float, .k-aura-pulse, .k-photon-pulse, .bh-face, .eye-blink, .bh-pt {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <defs>
+    <radialGradient id="shadowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#140b2e" stop-opacity="0.48"/>
+      <stop offset="58%" stop-color="#1c123a" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#1c123a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="coreGrad" cx="48%" cy="44%" r="58%">
+      <stop offset="0%" stop-color="#010104"/>
+      <stop offset="68%" stop-color="#030308"/>
+      <stop offset="90%" stop-color="#060610"/>
+      <stop offset="100%" stop-color="#191330"/>
+    </radialGradient>
+    <radialGradient id="auraGrad" cx="50%" cy="51%" r="50%">
+      <stop offset="28%" stop-color="#9F85FF" stop-opacity="0.52"/>
+      <stop offset="62%" stop-color="#5D3AE8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5D3AE8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dmAuraGrad" cx="50%" cy="51%" r="50%">
+      <stop offset="34%" stop-color="#F5F0FF" stop-opacity="0.96"/>
+      <stop offset="52%" stop-color="#D5C6FA" stop-opacity="0.86"/>
+      <stop offset="72%" stop-color="#9F85FF" stop-opacity="0.55"/>
+      <stop offset="90%" stop-color="#5D3AE8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5D3AE8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dmEyeGrad" cx="46%" cy="42%" r="56%">
+      <stop offset="0%" stop-color="#F5F0FF" stop-opacity="1"/>
+      <stop offset="42%" stop-color="#D5C6FA" stop-opacity="0.98"/>
+      <stop offset="72%" stop-color="#9F85FF" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#9F85FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="photonGrad" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#F5F0FF"/>
+      <stop offset="48%" stop-color="#D5C6FA"/>
+      <stop offset="100%" stop-color="#9F85FF"/>
+    </linearGradient>
+    <linearGradient id="diskBackGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#9F85FF" stop-opacity="0.58"/>
+      <stop offset="50%" stop-color="#D5C6FA" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#9F85FF" stop-opacity="0.48"/>
+    </linearGradient>
+    <linearGradient id="diskFrontGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#9F85FF" stop-opacity="0.68"/>
+      <stop offset="24%" stop-color="#F5F0FF" stop-opacity="0.98"/>
+      <stop offset="58%" stop-color="#D5C6FA" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#9F85FF" stop-opacity="0.60"/>
+    </linearGradient>
+
+    <pattern id="led" width="4.4" height="4.4" patternUnits="userSpaceOnUse">
+      <rect width="4.4" height="4.4" fill="#ffffff" fill-opacity="0.02"/>
+      <circle cx="2.2" cy="2.2" r="1.49" fill="#ffffff"/>
+    </pattern>
+    <mask id="ledMask" maskUnits="userSpaceOnUse" x="-44" y="-44" width="188" height="188">
+      <rect x="-44" y="-44" width="188" height="188" fill="url(#led)"/>
+    </mask>
+
+    <pattern id="eled" width="3.2" height="3.2" patternUnits="userSpaceOnUse">
+      <rect width="3.2" height="3.2" fill="#ffffff" fill-opacity="0.03"/>
+      <circle cx="1.6" cy="1.6" r="1.10" fill="#ffffff"/>
+    </pattern>
+    <mask id="eyeMask" maskUnits="userSpaceOnUse" x="6" y="14" width="88" height="72">
+      <rect x="6" y="14" width="88" height="72" fill="url(#eled)"/>
+    </mask>
+  </defs>
+
+  <g class="k-float">
+    <circle cx="50" cy="58" r="64" fill="url(#shadowGrad)"/>
+
+    <g class="bh-back" mask="url(#ledMask)">
+      <g class="k-aura-pulse">
+        <circle cx="50" cy="52" r="68" fill="url(#auraGrad)" opacity="0.9"/>
+        <circle cx="50" cy="52" r="76" fill="url(#dmAuraGrad)"/>
+      </g>
+      <g transform="translate(50 58) rotate(-15.5)">
+        <path d="M-78 0 A78 21 0 0 1 78 0" fill="none" stroke="url(#diskBackGrad)" stroke-width="14" stroke-linecap="round" opacity="0.62"/>
+        <path d="M-76 0 A76 20 0 0 1 76 0" fill="none" stroke="url(#diskBackGrad)" stroke-width="8.5" stroke-linecap="round" opacity="0.20"/>
+        <path d="M-74 0 A74 19 0 0 1 74 0" fill="none" stroke="url(#diskBackGrad)" stroke-width="3.4" stroke-linecap="round" opacity="0.64"/>
+        <path d="M-67 0 A67 16.5 0 0 1 67 0" fill="none" stroke="url(#photonGrad)" stroke-width="1.3" stroke-linecap="round" opacity="0.50"/>
+      </g>
+      <g><circle class="bh-pt p3" r="1.45" fill="#9F85FF"/><circle class="bh-pt p4" r="1.7" fill="#F5F0FF"/><circle class="bh-pt p6" r="1.35" fill="#D5C6FA"/></g>
+    </g>
+
+    <g class="bh-core-group">
+      <g mask="url(#ledMask)">
+        <path d="M50.00 7.50 C55.51 7.50 61.32 8.21 66.53 10.09 C71.74 11.96 77.33 14.86 81.25 18.75 C85.18 22.63 87.94 28.18 90.10 33.39 C92.25 38.60 93.92 44.35 94.20 50.00 C94.48 55.65 93.82 61.99 91.76 67.30 C89.70 72.60 85.97 77.93 81.82 81.82 C77.67 85.71 72.14 88.65 66.84 90.65 C61.53 92.65 55.61 93.80 50.00 93.80 C44.39 93.80 38.47 92.65 33.16 90.65 C27.86 88.65 22.33 85.71 18.18 81.82 C14.03 77.93 10.30 72.60 8.24 67.30 C6.18 61.99 5.52 55.65 5.80 50.00 C6.08 44.35 7.75 38.60 9.90 33.39 C12.06 28.18 14.82 22.63 18.75 18.75 C22.67 14.86 28.26 11.96 33.47 10.09 C38.68 8.21 44.49 7.50 50.00 7.50 Z" fill="none" stroke="url(#photonGrad)" stroke-width="6.3" stroke-opacity="0.22" stroke-linejoin="round"/>
+      </g>
+      <path d="M50.00 7.50 C55.51 7.50 61.32 8.21 66.53 10.09 C71.74 11.96 77.33 14.86 81.25 18.75 C85.18 22.63 87.94 28.18 90.10 33.39 C92.25 38.60 93.92 44.35 94.20 50.00 C94.48 55.65 93.82 61.99 91.76 67.30 C89.70 72.60 85.97 77.93 81.82 81.82 C77.67 85.71 72.14 88.65 66.84 90.65 C61.53 92.65 55.61 93.80 50.00 93.80 C44.39 93.80 38.47 92.65 33.16 90.65 C27.86 88.65 22.33 85.71 18.18 81.82 C14.03 77.93 10.30 72.60 8.24 67.30 C6.18 61.99 5.52 55.65 5.80 50.00 C6.08 44.35 7.75 38.60 9.90 33.39 C12.06 28.18 14.82 22.63 18.75 18.75 C22.67 14.86 28.26 11.96 33.47 10.09 C38.68 8.21 44.49 7.50 50.00 7.50 Z" fill="url(#coreGrad)"/>
+      <g class="k-photon-pulse" mask="url(#ledMask)">
+        <path d="M50.00 7.50 C55.51 7.50 61.32 8.21 66.53 10.09 C71.74 11.96 77.33 14.86 81.25 18.75 C85.18 22.63 87.94 28.18 90.10 33.39 C92.25 38.60 93.92 44.35 94.20 50.00 C94.48 55.65 93.82 61.99 91.76 67.30 C89.70 72.60 85.97 77.93 81.82 81.82 C77.67 85.71 72.14 88.65 66.84 90.65 C61.53 92.65 55.61 93.80 50.00 93.80 C44.39 93.80 38.47 92.65 33.16 90.65 C27.86 88.65 22.33 85.71 18.18 81.82 C14.03 77.93 10.30 72.60 8.24 67.30 C6.18 61.99 5.52 55.65 5.80 50.00 C6.08 44.35 7.75 38.60 9.90 33.39 C12.06 28.18 14.82 22.63 18.75 18.75 C22.67 14.86 28.26 11.96 33.47 10.09 C38.68 8.21 44.49 7.50 50.00 7.50 Z" fill="none" stroke="url(#photonGrad)" stroke-width="3.7" stroke-opacity="0.30" stroke-linejoin="round"/>
+        <path d="M50.00 7.50 C55.51 7.50 61.32 8.21 66.53 10.09 C71.74 11.96 77.33 14.86 81.25 18.75 C85.18 22.63 87.94 28.18 90.10 33.39 C92.25 38.60 93.92 44.35 94.20 50.00 C94.48 55.65 93.82 61.99 91.76 67.30 C89.70 72.60 85.97 77.93 81.82 81.82 C77.67 85.71 72.14 88.65 66.84 90.65 C61.53 92.65 55.61 93.80 50.00 93.80 C44.39 93.80 38.47 92.65 33.16 90.65 C27.86 88.65 22.33 85.71 18.18 81.82 C14.03 77.93 10.30 72.60 8.24 67.30 C6.18 61.99 5.52 55.65 5.80 50.00 C6.08 44.35 7.75 38.60 9.90 33.39 C12.06 28.18 14.82 22.63 18.75 18.75 C22.67 14.86 28.26 11.96 33.47 10.09 C38.68 8.21 44.49 7.50 50.00 7.50 Z" fill="none" stroke="url(#photonGrad)" stroke-width="1.85" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <g mask="url(#eyeMask)">
+      <g class="bh-face">
+        <g transform="translate(37 47)">
+          <g class="eye-blink">
+            <ellipse rx="6.65" ry="8.65" fill="#D5C6FA" opacity="0.24"/>
+            <ellipse rx="4.45" ry="6.45" fill="#D5C6FA"/>
+            <ellipse rx="7.95" ry="9.95" fill="url(#dmEyeGrad)"/>
+            <circle cx="-1.3" cy="-2.2" r="1.35" fill="#FFFFFF" opacity="0.94"/>
+          </g>
+        </g>
+        <g transform="translate(63 47)">
+          <g class="eye-blink">
+            <ellipse rx="6.65" ry="8.65" fill="#D5C6FA" opacity="0.24"/>
+            <ellipse rx="4.45" ry="6.45" fill="#D5C6FA"/>
+            <ellipse rx="7.95" ry="9.95" fill="url(#dmEyeGrad)"/>
+            <circle cx="-1.3" cy="-2.2" r="1.35" fill="#FFFFFF" opacity="0.94"/>
+          </g>
+        </g>
+      </g>
+    </g>
+
+    <g class="bh-front" mask="url(#ledMask)">
+      <g transform="translate(50 58) rotate(-15.5)">
+        <path d="M78 0 A78 21.5 0 0 1 -78 0" fill="none" stroke="url(#diskFrontGrad)" stroke-width="13" stroke-linecap="round" opacity="0.72"/>
+        <path d="M76 0 A76 20.5 0 0 1 -76 0" fill="none" stroke="url(#diskFrontGrad)" stroke-width="9.8" stroke-linecap="round" opacity="0.22"/>
+        <path d="M74 0 A74 19.5 0 0 1 -74 0" fill="none" stroke="url(#diskFrontGrad)" stroke-width="6.0" stroke-linecap="round" opacity="0.34"/>
+        <path d="M74 0 A74 19.5 0 0 1 -74 0" fill="none" stroke="url(#diskFrontGrad)" stroke-width="3.6" stroke-linecap="round" opacity="0.96"/>
+        <path d="M66 0 A66 15.8 0 0 1 -66 0" fill="none" stroke="#F5F0FF" stroke-width="1.25" stroke-linecap="round" opacity="0.72"/>
+      </g>
+      <g><circle class="bh-pt p1" r="1.85" fill="#F5F0FF"/><circle class="bh-pt p2" r="1.55" fill="#D5C6FA"/><circle class="bh-pt p5" r="1.4" fill="#D5C6FA"/></g>
+    </g>
+  </g>
+</svg>

@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/kiki-logo.svg" alt="KIKI — Чёрная дыра" width="148" height="148" />
+
 # KIKI
 
 **Семейный и дружеский менеджер дел, расписаний, заметок, вишлистов и зашифрованного хранилища**
