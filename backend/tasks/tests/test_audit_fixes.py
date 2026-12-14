@@ -228,6 +228,14 @@ class MergeRegularListsMigrationTests(TransactionTestCase):
         executor.migrate(target)
         return executor.loader.project_state(target).apps
 
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        leaves = [n for n in executor.loader.graph.leaf_nodes() if n[0] == "tasks"]
+        if leaves:
+            executor.migrate(leaves)
+        super().tearDown()
+
     def test_merges_duplicates_into_oldest_and_adds_constraint(self):
         old = self.migrate(self.before)
         # Пространство и людей заводим текущими моделями: core не откатывали, историческое состояние у него неполное.
@@ -248,16 +256,19 @@ class MergeRegularListsMigrationTests(TransactionTestCase):
         Completion.objects.create(task=t2, date=date(2026, 10, 5))
         t3 = Task_.objects.create(list=plain, title="c")
 
-        self.migrate(self.after)
+        after_apps = self.migrate(self.after)
+        TaskListAfter = after_apps.get_model("tasks", "TaskList")
+        TaskAfter = after_apps.get_model("tasks", "Task")
+        CompletionAfter = after_apps.get_model("tasks", "TaskCompletion")
 
-        self.assertEqual(list(TaskList.objects.filter(owner_id=anna.pk, is_regular=True).values_list("pk", flat=True)), [first.pk])
-        self.assertFalse(TaskList.objects.filter(pk__in=[second.pk, third.pk]).exists())
-        self.assertEqual(set(Task.objects.filter(list_id=first.pk).values_list("pk", flat=True)), {t1.pk, t2.pk})
-        self.assertEqual(TaskCompletion.objects.filter(task_id=t2.pk).count(), 1)  # отметки едут вместе с задачей
-        self.assertEqual(Task.objects.get(pk=t3.pk).list_id, plain.pk)
-        self.assertTrue(TaskList.objects.filter(pk=other.pk, is_regular=True).exists())
+        self.assertEqual(list(TaskListAfter.objects.filter(owner_id=anna.pk, is_regular=True).values_list("pk", flat=True)), [first.pk])
+        self.assertFalse(TaskListAfter.objects.filter(pk__in=[second.pk, third.pk]).exists())
+        self.assertEqual(set(TaskAfter.objects.filter(list_id=first.pk).values_list("pk", flat=True)), {t1.pk, t2.pk})
+        self.assertEqual(CompletionAfter.objects.filter(task_id=t2.pk).count(), 1)  # отметки едут вместе с задачей
+        self.assertEqual(TaskAfter.objects.get(pk=t3.pk).list_id, plain.pk)
+        self.assertTrue(TaskListAfter.objects.filter(pk=other.pk, is_regular=True).exists())
         with self.assertRaises(IntegrityError), transaction.atomic():
-            TaskList.objects.create(space_id=space.pk, owner_id=anna.pk, name="Ещё", is_regular=True)
+            TaskListAfter.objects.create(space_id=space.pk, owner_id=anna.pk, name="Ещё", is_regular=True)
 
         self.migrate(self.before)  # обратно: ограничение снимается, слияние не откатывается
         self.migrate(self.after)
