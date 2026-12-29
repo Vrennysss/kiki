@@ -7,8 +7,8 @@
 .rpt svg { width: 14px; height: 14px; }
 .rep-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 8px; }
 .rep-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
-.rep-d { height: 40px; border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: 14.5px; transition: background 0.2s, transform 0.3s var(--spring); }
-@media (hover: hover) { .rep-d:hover { transform: scale(1.06); } }
+.rep-d { height: 40px; border-radius: 14px; background: var(--surface-2); color: var(--ink); font-size: 14.5px; transition: background-color 0.2s ease, box-shadow 0.2s ease; }
+@media (hover: hover) { .rep-d:hover { background: color-mix(in srgb, var(--lilac) 22%, var(--surface-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lilac) 45%, var(--line)); } }
 .rep-d.on { background: var(--lilac); color: #2b2542; font-weight: 600; }
 .rep-month .rep-d { height: 36px; border-radius: 12px; font-size: 14px; }
 .rep-every { display: flex; gap: 8px; align-items: center; margin-top: 8px; }

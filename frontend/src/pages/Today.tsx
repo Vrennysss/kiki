@@ -16,6 +16,7 @@ import { addDays, fmtTime, startOfDay } from '../lib/week'
 import { useAuth } from '../store/auth'
 import { useCalendars } from '../store/calendars'
 import { useLists } from '../store/lists'
+import { getPageCache, setPageCache } from '../lib/pageCache'
 import { useUi } from '../store/ui'
 
 export function greeting(date = new Date()): string {
@@ -109,26 +110,27 @@ export function Today() {
   const dotMatrix = useUi((s) => s.dotMatrix)
   const calendars = useCalendars((s) => s.calendars)
   const calendarsLoaded = useCalendars((s) => s.loaded)
-  const [data, setData] = useState<TodayResponse | null>(null)
+  const day = useToday()
+  const todayDate = useMemo(() => parseIso(day), [day])
+  const monthStart = useMemo(() => startOfMonth(todayDate), [todayDate])
+  const weeks = useMemo(() => monthWeeks(todayDate), [todayDate])
+  const monthKey = isoLocal(monthStart)
+  const [data, setData] = useState<TodayResponse | null>(() => getPageCache<TodayResponse>(`today:data:${day}`) ?? null)
   const [error, setError] = useState('')
-  const [events, setEvents] = useState<CalEvent[]>([])
-  const [eventsLoaded, setEventsLoaded] = useState(false)
-  const [notesData, setNotesData] = useState<NotesResponse | null>(null)
-  const [notesLoaded, setNotesLoaded] = useState(false)
+  const [events, setEvents] = useState<CalEvent[]>(() => getPageCache<CalEvent[]>(`today:events:${monthKey}`) ?? [])
+  const [eventsLoaded, setEventsLoaded] = useState(() => getPageCache<CalEvent[]>(`today:events:${monthKey}`) !== undefined)
+  const [notesData, setNotesData] = useState<NotesResponse | null>(() => getPageCache<NotesResponse>('today:notes') ?? null)
+  const [notesLoaded, setNotesLoaded] = useState(() => getPageCache<NotesResponse>('today:notes') !== undefined)
   const [openNote, setOpenNote] = useState<Note | null>(null)
   const [title, setTitle] = useState('')
   const [adding, setAdding] = useState(false)
   const addingRef = useRef(false)
   const addInputRef = useRef<HTMLInputElement>(null)
-  const day = useToday()
-
-  const todayDate = useMemo(() => parseIso(day), [day])
-  const monthStart = useMemo(() => startOfMonth(todayDate), [todayDate])
-  const weeks = useMemo(() => monthWeeks(todayDate), [todayDate])
 
   const load = useCallback(async () => {
     try {
       const res = await api.get<TodayResponse>('/today/', { params: { date: day } })
+      setPageCache(`today:data:${day}`, res.data)
       setData(res.data)
       setError('')
     } catch (e) {
@@ -139,8 +141,12 @@ export function Today() {
   const loadNotes = useCallback(async () => {
     try {
       const res = await api.get<NotesResponse>('/notes/', { params: { view: 'active' } })
-      if (res.data && Array.isArray(res.data.notes)) setNotesData(res.data)
-      else setNotesData(null)
+      if (res.data && Array.isArray(res.data.notes)) {
+        setPageCache('today:notes', res.data)
+        setNotesData(res.data)
+      } else {
+        setNotesData(null)
+      }
     } catch {
       setNotesData(null)
     } finally {
@@ -160,7 +166,9 @@ export function Today() {
       .get<CalEvent[]>('/events/', { params: { from: monthStart.toISOString(), to: to.toISOString() } })
       .then((r) => {
         if (!alive) return
-        setEvents(Array.isArray(r.data) ? r.data : [])
+        const list = Array.isArray(r.data) ? r.data : []
+        setPageCache(`today:events:${monthKey}`, list)
+        setEvents(list)
         setEventsLoaded(true)
       })
       .catch(() => {
@@ -513,7 +521,7 @@ export function Today() {
                     style={sp ? ({ ['--sc' as string]: `var(--${sp.color})` }) : undefined}
                     aria-label={d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
                   >
-                    {d.getDate()}
+                    <span className="dn">{d.getDate()}</span>
                     {dot && <i style={{ ['--c' as string]: `var(--${dot})` }} aria-hidden="true" />}
                   </TransitionLink>
                 )

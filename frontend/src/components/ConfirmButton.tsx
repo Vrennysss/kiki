@@ -7,11 +7,15 @@ export function ConfirmButton({
   confirmLabel = 'Нажмите ещё раз',
   onConfirm,
   className = 'mini danger',
+  ariaLabel,
+  title,
 }: {
   children: ReactNode
   confirmLabel?: string
   onConfirm: () => void
   className?: string
+  ariaLabel?: string
+  title?: string
 }) {
   const [armed, setArmed] = useState(false)
   const timer = useRef<number>(undefined)
@@ -20,7 +24,9 @@ export function ConfirmButton({
   return (
     <button
       type="button"
-      className={className}
+      className={armed ? `${className} armed` : className}
+      aria-label={armed ? confirmLabel : ariaLabel}
+      title={armed ? confirmLabel : title}
       onClick={() => {
         if (!armed) {
           kReact('danger')

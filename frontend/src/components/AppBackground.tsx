@@ -98,6 +98,7 @@ function isCoarsePointer(): boolean {
 
 export function AppBackground() {
   const bg = useUi((s) => s.bg)
+  const bgAnim = useUi((s) => s.bgAnim)
   const theme = useUi((s) => s.theme)
   const kiki = useMyKiki()
   const prefMotion = useAuth((s) => s.user?.prefs?.motion ?? 'full')
@@ -106,10 +107,16 @@ export function AppBackground() {
 
   const bgRef = useRef<HTMLDivElement>(null)
   const syncRef = useRef<(() => void) | null>(null)
+  const animHandlersRef = useRef<{
+    onVisibility: () => void
+    onScroll: () => void
+    onPointerMove: (e: PointerEvent) => void
+    cleanupScroll: () => void
+  } | null>(null)
   const orbitsRef = useRef<HTMLDivElement>(null)
   const starsRef = useRef<HTMLCanvasElement>(null)
 
-  const effectiveMotion: KikiMotion = reducedMotion ? 'off' : prefMotion
+  const effectiveMotion: KikiMotion = !bgAnim || reducedMotion ? 'off' : prefMotion
   const layers = BG_LAYERS[bg.style]
   const intFactor = BG_INTENSITY_FACTOR[bg.intensity]
   const rate = MOTION_RATE[effectiveMotion]
@@ -496,30 +503,47 @@ export function AppBackground() {
     buildOrbits()
     syncStars()
 
+    const cleanupScroll = () => {
+      scrolling = false
+      window.clearTimeout(scrollTimer)
+      bgEl!.classList.remove('bg-scrolling')
+    }
+
     // Даём контроллеру способ перезапустить звёзды при смене props
     syncRef.current = syncStars
+    animHandlersRef.current = { onVisibility, onScroll, onPointerMove, cleanupScroll }
 
-    document.addEventListener('visibilitychange', onVisibility)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('resize', onResize)
 
     return () => {
       syncRef.current = null
+      animHandlersRef.current = null
       stop()
       window.clearTimeout(resizeTimer)
-      window.clearTimeout(scrollTimer)
-      bgEl.classList.remove('bg-scrolling')
-      document.removeEventListener('visibilitychange', onVisibility)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('pointermove', onPointerMove)
+      cleanupScroll()
       window.removeEventListener('resize', onResize)
     }
   }, [])
 
+  // Слушатели анимации (скролл, параллакс, видимость) навешиваем только при включённой анимации фона
+  useEffect(() => {
+    if (!bgAnim) return
+    const h = animHandlersRef.current
+    if (!h) return
+    document.addEventListener('visibilitychange', h.onVisibility)
+    window.addEventListener('scroll', h.onScroll, { passive: true })
+    window.addEventListener('pointermove', h.onPointerMove, { passive: true })
+    return () => {
+      h.cleanupScroll()
+      document.removeEventListener('visibilitychange', h.onVisibility)
+      window.removeEventListener('scroll', h.onScroll)
+      window.removeEventListener('pointermove', h.onPointerMove)
+    }
+  }, [bgAnim])
+
   useEffect(() => {
     syncRef.current?.()
-  }, [bg.style, bg.intensity, theme, kiki.color, effectiveMotion])
+  }, [bg.style, bg.intensity, theme, kiki.color, effectiveMotion, bgAnim])
 
   function layerCls(name: BgLayerName): string {
     return layers[name] ? `app-bg-layer app-bg-${name} on` : `app-bg-layer app-bg-${name}`

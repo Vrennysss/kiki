@@ -23,7 +23,7 @@ class Note(models.Model):
     class Meta:
         verbose_name = "заметка"
         verbose_name_plural = "заметки"
-        ordering = ["-updated_at", "-id"]
+        ordering = ["-created_at", "-id"]
 
     def __str__(self) -> str:
         return self.title or self.body[:40]

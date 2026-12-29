@@ -10,7 +10,7 @@ import { usePeople } from '../store/people'
 import { useUi } from '../store/ui'
 import { ConfirmButton } from './ConfirmButton'
 import { Dialog } from './Dialog'
-import { IconUsers } from './Icons'
+import { IconArchive, IconCross, IconEdit, IconRestore, IconTrash, IconUsers } from './Icons'
 import { MemberAvatar } from './Person'
 import { RichEditor } from './RichText'
 import { Seg, SpaceColors } from './controls'
@@ -31,11 +31,12 @@ interface Props {
 }
 
 const ROLES = [['edit', 'Правит'], ['view', 'Читает']] as const
-const NOTE_COVER_LAYOUTS = [['hdr', 'Шапка'], ['bg', 'Фон']] as const
 
 const when = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
 
 const cleanTag = (raw: string) => raw.trim().replace(/^#+/, '').trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 30)
+
+const pickRandom = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]
 
 /** Заметка-бумажка: текст, цвет, теги, архив, корзина и (для владельца) приглашение людей. */
 export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onSaved, onGone }: Props) {
@@ -46,7 +47,6 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
   const [body, setBody] = useState('')
   const [color, setColor] = useState<Note['color']>('butter')
   const [coverPreset, setCoverPreset] = useState('')
-  const [coverLayout, setCoverLayout] = useState<'hdr' | 'bg'>('hdr')
   const [tags, setTags] = useState<string[]>([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
@@ -71,9 +71,8 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
     setTitle(note?.title ?? '')
     setBody(note?.body ?? '')
     setLoadKey((k) => k + 1)
-    setColor(note?.color ?? 'butter')
-    setCoverPreset(note?.cover_preset ?? '')
-    setCoverLayout(note?.cover_layout === 'bg' ? 'bg' : 'hdr')
+    setColor(note?.color ?? pickRandom(SPACE_COLORS).id)
+    setCoverPreset(note ? (note.cover_preset ?? '') : pickRandom(COVER_KEYS))
     setTags(note?.tags ?? [])
     setDraft('')
     setError('')
@@ -124,12 +123,29 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
     setBody(current.body)
     setColor(current.color)
     setCoverPreset(current.cover_preset ?? '')
-    setCoverLayout(current.cover_layout === 'bg' ? 'bg' : 'hdr')
     setTags(current.tags)
     setDraft('')
     setError('')
     setLoadKey((k) => k + 1)
     setEditing(false)
+  }
+
+  async function toggleTodo(nextBody: string) {
+    if (!current || !canEdit || inTrash) return
+    const prevBody = body
+    const prevCurrent = current
+    setBody(nextBody)
+    setCurrent((c) => (c ? { ...c, body: nextBody } : c))
+    try {
+      const { data } = await api.patch<Note>(`/notes/${current.id}/`, { body: nextBody })
+      setCurrent(data)
+      onSaved(data)
+    } catch (err) {
+      setBody(prevBody)
+      setCurrent(prevCurrent)
+      setLoadKey((k) => k + 1)
+      setError(errText(err))
+    }
   }
 
   async function submit(e: FormEvent) {
@@ -142,7 +158,7 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
     if (!title.trim() && !body.trim() && finalTags.length === 0) return setError('Напишите хоть что-нибудь')
     setBusy(true)
     try {
-      const payload = { title: title.trim(), body, color, cover_preset: coverPreset, cover_layout: coverLayout, tags: finalTags }
+      const payload = { title: title.trim(), body, color, cover_preset: coverPreset, cover_layout: 'bg' as const, tags: finalTags }
       const { data } = current
         ? await api.patch<Note>(`/notes/${current.id}/`, payload)
         : await api.post<Note>('/notes/', payload)
@@ -245,7 +261,6 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
   const suggestions = knownTags.filter((t) => !tags.includes(t) && (draft === '' || t.includes(cleanTag(draft)))).slice(0, 8)
   const isView = Boolean(current) && !isEditing
   const viewCover = isView && current?.cover_preset && COVERS[current.cover_preset] ? current.cover_preset : ''
-  const viewCoverLayout: 'hdr' | 'bg' = current?.cover_layout === 'bg' ? 'bg' : 'hdr'
   const label = !current
     ? 'Новая заметка'
     : inTrash
@@ -255,48 +270,109 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
         : 'Заметка (только чтение)'
 
   return (
-    <Dialog open={open} onClose={onClose} title={label} className={isView ? `note-paper-dlg tint c-${color}${viewCover ? ` has-cvr-${viewCoverLayout}` : ''}` : 'note-edit-dlg'}>
+    <Dialog open={open} onClose={onClose} title={label} className={isView ? `note-paper-dlg tint c-${color}${viewCover ? ' has-cvr-bg' : ''}` : 'note-edit-dlg'}>
       <form onSubmit={submit} className="note-form">
         {isView ? (
           <>
             {viewCover && (
-              <div className={`note-cvr-${viewCoverLayout}`} aria-hidden="true">
+              <div className="note-cvr-bg" aria-hidden="true">
                 <img src={presetUri(viewCover)} alt="" />
               </div>
             )}
+            <div className="note-view-head">
+              {title ? <h2 className="note-view-title">{title}</h2> : <span />}
+              <div className="note-view-actions" role="toolbar" aria-label="Действия с заметкой">
+                {inTrash ? (
+                  <>
+                    <button type="button" className="note-ico-btn" disabled={busy} onClick={() => void restore()} aria-label="Восстановить" title="Восстановить">
+                      <IconRestore />
+                    </button>
+                    <ConfirmButton
+                      className="note-ico-btn danger"
+                      ariaLabel="Удалить навсегда"
+                      title="Удалить навсегда"
+                      confirmLabel="Точно навсегда?"
+                      onConfirm={() => void remove()}
+                    >
+                      <IconTrash />
+                    </ConfirmButton>
+                  </>
+                ) : (
+                  <>
+                    {canEdit && (
+                      <button type="button" className="note-ico-btn" disabled={busy} onClick={startEdit} aria-label="Редактировать" title="Редактировать">
+                        <IconEdit />
+                      </button>
+                    )}
+                    {current && (
+                      <button
+                        type="button"
+                        className="note-ico-btn"
+                        disabled={busy}
+                        onClick={() => void toggleArchive()}
+                        aria-label={current.archived ? 'Из архива' : 'В архив'}
+                        title={current.archived ? 'Из архива' : 'В архив'}
+                      >
+                        {current.archived ? <IconRestore /> : <IconArchive />}
+                      </button>
+                    )}
+                    {current && isOwner && (
+                      <ConfirmButton
+                        className="note-ico-btn danger"
+                        ariaLabel="Удалить"
+                        title="Удалить"
+                        confirmLabel={others.length > 0 ? 'В корзину у всех?' : 'В корзину?'}
+                        onConfirm={() => void remove()}
+                      >
+                        <IconTrash />
+                      </ConfirmButton>
+                    )}
+                  </>
+                )}
+                <button type="button" className="note-ico-btn" onClick={onClose} aria-label="Закрыть" title="Закрыть">
+                  <IconCross />
+                </button>
+              </div>
+            </div>
             {inTrash && current?.trashed_at && (
               <p className="trash-notice" role="status">{trashDialogHint(current.trashed_at, trashDays)}</p>
             )}
-              {title && <h2 className="note-view-title">{title}</h2>}
-              {body.trim() && (
-                <div className="note-view-body">
-                  <RichEditor value={body} onChange={setBody} resetKey={loadKey} readOnly placeholder="" />
-                </div>
-              )}
-              {tags.length > 0 && (
-                <div className="chips">
-                  {tags.map((t) => (
-                    <span key={t} className="chip">
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="pfoot">
-                <span>
-                  {current!.updated_by_name && current!.members.length > 1 ? `${current!.updated_by_name}, ` : ''}
-                  {when(current!.updated_at)}
-                </span>
-                {!inTrash && current!.members.length > 1 && (
-                  <span className="stack" title="Общая заметка">
-                    <IconUsers />
-                    {current!.members.filter((m) => m.status === 'ok').map((m) => (
-                      <MemberAvatar key={m.user_id} m={m} size={22} />
-                    ))}
-                  </span>
-                )}
-                {!inTrash && current!.my_role === 'view' && <span className="chip">Читаю</span>}
+            {body.trim() && (
+              <div className="note-view-body">
+                <RichEditor
+                  value={body}
+                  onChange={setBody}
+                  resetKey={loadKey}
+                  readOnly
+                  onToggleTodo={canEdit && !inTrash ? (md) => void toggleTodo(md) : undefined}
+                  placeholder=""
+                />
               </div>
+            )}
+            {tags.length > 0 && (
+              <div className="chips">
+                {tags.map((t) => (
+                  <span key={t} className="chip">
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="pfoot">
+              <span>
+                {current!.updated_by_name && current!.members.length > 1 ? `${current!.updated_by_name}, ` : ''}
+                {when(current!.updated_at)}
+              </span>
+              {!inTrash && current!.members.length > 1 && (
+                <span className="stack" title="Общая заметка">
+                  <IconUsers />
+                  {current!.members.filter((m) => m.status === 'ok').map((m) => (
+                    <MemberAvatar key={m.user_id} m={m} size={22} />
+                  ))}
+                </span>
+              )}
+              {!inTrash && current!.my_role === 'view' && <span className="chip">Читаю</span>}
+            </div>
             {!inTrash && others.length > 0 && isOwner && (
               <p className="safe">Если вы отправите заметку в корзину, она исчезнет у всех, с кем вы ею поделились.</p>
             )}
@@ -319,193 +395,156 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
               Текст
               <RichEditor value={body} onChange={setBody} resetKey={loadKey} placeholder="Что записать?" />
             </div>
-            <div className="note-edit-row">
-              <div className="fld">
-                Цвет
-                <div style={{ marginTop: 8 }}>
-                  <SpaceColors value={color} onChange={setColor} colors={SPACE_COLORS} />
-                </div>
-              </div>
-              <div className="fld">
-                Теги
-                <div className="tagbox">
-                  {tags.map((t) => (
-                    <span key={t} className="chip tg">
-                      #{t}
-                      <button type="button" aria-label={`Убрать тег ${t}`} onClick={() => setTags((list) => list.filter((x) => x !== t))}>
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  {tags.length < 10 && (
-                    <input value={draft} onChange={(e) => (e.target.value.includes(',') ? e.target.value.split(',').forEach((part, i, all) => (i < all.length - 1 ? addTag(part) : setDraft(part))) : setDraft(e.target.value))} onKeyDown={tagKey} onBlur={() => draft && addTag(draft)} placeholder={tags.length ? 'ещё тег' : 'Например: дом'} maxLength={30} aria-label="Новый тег" />
-                  )}
-                </div>
-                {suggestions.length > 0 && (
-                  <div className="pick">
-                    {suggestions.map((t) => (
-                      <button key={t} type="button" className="mini" onClick={() => addTag(t)}>
-                        #{t}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
             <div className="fld">
-              <div className="note-cov-head">
-                <span>Обложка</span>
-                {coverPreset !== '' && (
-                  <Seg value={coverLayout} options={NOTE_COVER_LAYOUTS} onChange={setCoverLayout} label="Расположение обложки" />
+              Теги
+              <div className="tagbox">
+                {tags.map((t) => (
+                  <span key={t} className="chip tg">
+                    #{t}
+                    <button type="button" aria-label={`Убрать тег ${t}`} onClick={() => setTags((list) => list.filter((x) => x !== t))}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+                {tags.length < 10 && (
+                  <input value={draft} onChange={(e) => (e.target.value.includes(',') ? e.target.value.split(',').forEach((part, i, all) => (i < all.length - 1 ? addTag(part) : setDraft(part))) : setDraft(e.target.value))} onKeyDown={tagKey} onBlur={() => draft && addTag(draft)} placeholder={tags.length ? 'ещё тег' : 'Например: дом'} maxLength={30} aria-label="Новый тег" />
                 )}
               </div>
-              <div className="note-cgrid" role="group" aria-label="Космическая обложка">
-                <button
-                  type="button"
-                  className={`none${coverPreset === '' ? ' on' : ''}`}
-                  aria-pressed={coverPreset === ''}
-                  onClick={() => setCoverPreset('')}
-                >
-                  Без обложки
-                </button>
-                {COVER_KEYS.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={coverPreset === k ? 'on' : undefined}
-                    aria-pressed={coverPreset === k}
-                    aria-label={COVERS[k][0]}
-                    title={COVERS[k][0]}
-                    onClick={() => setCoverPreset(k)}
-                  >
-                    <img src={presetUri(k)} alt="" />
-                    <span className="note-cgrid-lbl" aria-hidden="true">{COVERS[k][0]}</span>
-                  </button>
-                ))}
-              </div>
+              {suggestions.length > 0 && (
+                <div className="pick">
+                  {suggestions.map((t) => (
+                    <button key={t} type="button" className="mini" onClick={() => addTag(t)}>
+                      #{t}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-        {current && !inTrash && (
-          <div className="note-share">
-            <h3>{isOwner ? 'Поделиться' : 'Кто видит заметку'}</h3>
-            {others.length === 0 && isOwner && <p className="hint-text">Пока заметка только ваша.</p>}
-            {current.members.map((m) => (
-              <div key={m.user_id} className="nm-row">
-                <MemberAvatar m={m} size={30} />
-                <span className="grow">
-                  {m.display_name}
-                  {m.user_id === current.owner_id ? ' · автор' : ''}
-                  {m.status === 'pending' ? ' · ждёт ответа' : ''}
-                </span>
-                {isOwner && m.user_id !== current.owner_id && (
-                  <>
-                    <Seg value={m.role} options={ROLES} onChange={(r) => void setMemberRole(m.user_id, r)} label={`Права ${m.display_name}`} />
-                    <ConfirmButton className="mini" onConfirm={() => void removeMember(m.user_id)} confirmLabel="Точно?">
-                      Убрать
-                    </ConfirmButton>
-                  </>
-                )}
-              </div>
-            ))}
-            {isOwner && (
-              <>
-                {candidates.length === 0 ? (
-                  others.length === 0 && <p className="hint-text">Других пользователей пока нет.</p>
-                ) : (
-                  <>
-                    <p className="hint-text">Человек увидит заметку, только когда примет приглашение.</p>
-                    <div className="pick">
-                      {candidates.map((m) => (
-                        <button key={m.user_id} type="button" className={`mini${picked.includes(m.user_id) ? ' go' : ''}`} aria-pressed={picked.includes(m.user_id)} onClick={() => setPicked((p) => (p.includes(m.user_id) ? p.filter((x) => x !== m.user_id) : [...p, m.user_id]))}>
-                          {m.display_name}
+            {current && (
+              <details className="note-appear-fold">
+                <summary>Оформление</summary>
+                <div className="note-appear-body">
+                  <div className="fld">
+                    Цвет
+                    <div style={{ marginTop: 8 }}>
+                      <SpaceColors value={color} onChange={setColor} colors={SPACE_COLORS} />
+                    </div>
+                  </div>
+                  <div className="fld">
+                    <span>Обложка</span>
+                    <div className="note-cgrid" role="group" aria-label="Космическая обложка">
+                      <button
+                        type="button"
+                        className={`none${coverPreset === '' ? ' on' : ''}`}
+                        aria-pressed={coverPreset === ''}
+                        onClick={() => setCoverPreset('')}
+                      >
+                        Без обложки
+                      </button>
+                      {COVER_KEYS.map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          className={coverPreset === k ? 'on' : undefined}
+                          aria-pressed={coverPreset === k}
+                          aria-label={COVERS[k][0]}
+                          title={COVERS[k][0]}
+                          onClick={() => setCoverPreset(k)}
+                        >
+                          <img src={presetUri(k)} alt="" />
+                          <span className="note-cgrid-lbl" aria-hidden="true">{COVERS[k][0]}</span>
                         </button>
                       ))}
                     </div>
-                    {picked.length > 0 && (
-                      <div className="opts">
-                        <Seg value={role} options={ROLES} onChange={setRole} label="Права приглашённых" />
-                        <button type="button" className="mini go" onClick={() => void invite()}>
-                          Пригласить
-                        </button>
-                      </div>
+                  </div>
+                </div>
+              </details>
+            )}
+
+            {current && !inTrash && (
+              <div className="note-share">
+                <h3>{isOwner ? 'Поделиться' : 'Кто видит заметку'}</h3>
+                {others.length === 0 && isOwner && <p className="hint-text">Пока заметка только ваша.</p>}
+                {current.members.map((m) => (
+                  <div key={m.user_id} className="nm-row">
+                    <MemberAvatar m={m} size={30} />
+                    <span className="grow">
+                      {m.display_name}
+                      {m.user_id === current.owner_id ? ' · автор' : ''}
+                      {m.status === 'pending' ? ' · ждёт ответа' : ''}
+                    </span>
+                    {isOwner && m.user_id !== current.owner_id && (
+                      <>
+                        <Seg value={m.role} options={ROLES} onChange={(r) => void setMemberRole(m.user_id, r)} label={`Права ${m.display_name}`} />
+                        <ConfirmButton className="mini" onConfirm={() => void removeMember(m.user_id)} confirmLabel="Точно?">
+                          Убрать
+                        </ConfirmButton>
+                      </>
+                    )}
+                  </div>
+                ))}
+                {isOwner && (
+                  <>
+                    {candidates.length === 0 ? (
+                      others.length === 0 && <p className="hint-text">Других пользователей пока нет.</p>
+                    ) : (
+                      <>
+                        <p className="hint-text">Человек увидит заметку, только когда примет приглашение.</p>
+                        <div className="pick">
+                          {candidates.map((m) => (
+                            <button key={m.user_id} type="button" className={`mini${picked.includes(m.user_id) ? ' go' : ''}`} aria-pressed={picked.includes(m.user_id)} onClick={() => setPicked((p) => (p.includes(m.user_id) ? p.filter((x) => x !== m.user_id) : [...p, m.user_id]))}>
+                              {m.display_name}
+                            </button>
+                          ))}
+                        </div>
+                        {picked.length > 0 && (
+                          <div className="opts">
+                            <Seg value={role} options={ROLES} onChange={setRole} label="Права приглашённых" />
+                            <button type="button" className="mini go" onClick={() => void invite()}>
+                              Пригласить
+                            </button>
+                          </div>
+                        )}
+                      </>
                     )}
                   </>
                 )}
-              </>
-            )}
-            {isOwner && others.length > 0 && <p className="safe">Если вы отправите заметку в корзину, она исчезнет у всех, с кем вы ею поделились.</p>}
-            {!isOwner && (
-              <div className="fbtns" style={{ marginTop: 10 }}>
-                <ConfirmButton onConfirm={() => void removeMember(me.id)} confirmLabel="Точно выйти?">
-                  Выйти из заметки
-                </ConfirmButton>
+                {isOwner && others.length > 0 && <p className="safe">Если вы отправите заметку в корзину, она исчезнет у всех, с кем вы ею поделились.</p>}
+                {!isOwner && (
+                  <div className="fbtns" style={{ marginTop: 10 }}>
+                    <ConfirmButton onConfirm={() => void removeMember(me.id)} confirmLabel="Точно выйти?">
+                      Выйти из заметки
+                    </ConfirmButton>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-
           </>
         )}
 
         {error && <p className="form-error" role="alert">{error}</p>}
-        <div className="fbtns">
-          {inTrash ? (
-            <>
-              <button type="button" className="btn" disabled={busy} onClick={() => void restore()}>
-                Восстановить
+        {!isView && (
+          <div className="fbtns">
+            <button key="save" type="submit" className="btn" disabled={busy}>
+              Сохранить
+            </button>
+            <button key="cancel" type="button" className="btn ghost" onClick={cancelEdit}>
+              Отмена
+            </button>
+            <span className="sp" />
+            {current && (
+              <button type="button" className="mini" disabled={busy} onClick={() => void toggleArchive()}>
+                {current.archived ? 'Из архива' : 'В архив'}
               </button>
-              <button type="button" className="btn ghost" onClick={onClose}>
-                Закрыть
-              </button>
-              <span className="sp" />
-              <ConfirmButton onConfirm={() => void remove()} confirmLabel="Точно навсегда?">
-                Удалить навсегда
+            )}
+            {current && isOwner && (
+              <ConfirmButton onConfirm={() => void remove()} confirmLabel={others.length > 0 ? 'В корзину у всех?' : 'В корзину?'}>
+                Удалить
               </ConfirmButton>
-            </>
-          ) : isEditing ? (
-            <>
-              <button key="save" type="submit" className="btn" disabled={busy}>
-                Сохранить
-              </button>
-              <button key="cancel" type="button" className="btn ghost" onClick={cancelEdit}>
-                Отмена
-              </button>
-              <span className="sp" />
-              {current && (
-                <button type="button" className="mini" disabled={busy} onClick={() => void toggleArchive()}>
-                  {current.archived ? 'Из архива' : 'В архив'}
-                </button>
-              )}
-              {current && isOwner && (
-                <ConfirmButton onConfirm={() => void remove()} confirmLabel={others.length > 0 ? 'В корзину у всех?' : 'В корзину?'}>
-                  Удалить
-                </ConfirmButton>
-              )}
-            </>
-          ) : (
-            <>
-              {canEdit && (
-                <button key="edit" type="button" className="btn" disabled={busy} onClick={startEdit}>
-                  Редактировать
-                </button>
-              )}
-              <button key="close" type="button" className="btn ghost" onClick={onClose}>
-                Закрыть
-              </button>
-              <span className="sp" />
-              {current && (
-                <button type="button" className="mini" disabled={busy} onClick={() => void toggleArchive()}>
-                  {current.archived ? 'Из архива' : 'В архив'}
-                </button>
-              )}
-              {current && isOwner && (
-                <ConfirmButton onConfirm={() => void remove()} confirmLabel={others.length > 0 ? 'В корзину у всех?' : 'В корзину?'}>
-                  Удалить
-                </ConfirmButton>
-              )}
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </form>
     </Dialog>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { Kiki } from '../kiki/Kiki'
 import { COLORS } from '../kiki'
 import { useMyKiki } from '../kiki/hooks'
@@ -12,6 +12,7 @@ import { useUi } from '../store/ui'
 import { IconCalendar, IconGift, IconLists, IconLock, IconMoon, IconNote, IconSun, IconToday, IconUser, IconUsers } from './Icons'
 import { AppBackground } from './AppBackground'
 import { Toasts } from './Toasts'
+import { TransitionLink, TransitionNavLink } from './TransitionLink'
 
 const NAV = [
   { to: '/', label: 'Сегодня', icon: <IconToday />, end: true },
@@ -23,6 +24,10 @@ const NAV = [
 ]
 
 const ADMIN_NAV = { to: '/admin', label: 'Пользователи', icon: <IconUsers />, end: false }
+
+const RAIL_W = 84
+const RAIL_SL = 46
+const RAIL_CHAMFER = 18
 
 export function AppShell() {
   const user = useAuth((s) => s.user)!
@@ -82,61 +87,139 @@ export function AppShell() {
     const t = window.setTimeout(() => setPageIn(false), 260)
     return () => window.clearTimeout(t)
   }, [pageIn, loc.pathname])
-  // Проявление новой страницы — только если её не ведёт view transition, иначе анимации наложатся
 
+  const railRef = useRef<HTMLElement>(null)
+  const [railSize, setRailSize] = useState({ w: RAIL_W, h: 900 })
+  useLayoutEffect(() => {
+    const el = railRef.current
+    if (!el) return
+    const measure = () => {
+      const w = el.clientWidth || RAIL_W
+      const h = el.clientHeight || window.innerHeight || 900
+      setRailSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }))
+    }
+    measure()
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    ro?.observe(el)
+    window.addEventListener('resize', measure, { passive: true })
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+
+  const isAdmin = Boolean(user.is_admin)
+  const navItems = isAdmin ? [...NAV, ADMIN_NAV] : NAV
+  const slotS = isAdmin ? 50 : 56
+  const slotH = slotS + RAIL_SL
+
+  const { w: rw, h: rh } = railSize
+  const frameD = `M0 0.75 L${rw - RAIL_CHAMFER} 0.75 L${rw - 0.75} ${RAIL_CHAMFER} L${rw - 0.75} ${rh - RAIL_CHAMFER} L${rw - RAIL_CHAMFER} ${rh - 0.75} L0 ${rh - 0.75}`
+  const glowD = `M${rw - RAIL_CHAMFER} 0.75 L${rw - 0.75} ${RAIL_CHAMFER} L${rw - 0.75} ${rh - RAIL_CHAMFER} L${rw - RAIL_CHAMFER} ${rh - 0.75}`
 
   return (
     <>
       <AppBackground />
       <div className="app">
-      <nav className="rail" aria-label="Разделы">
-        <Kiki className="kiki-host" config={kiki} companion follows pokeable />
-        <div className="nav">
-          {(user.is_admin ? [...NAV, ADMIN_NAV] : NAV).map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} aria-label={n.label} title={n.label}>
-              {n.icon}
-            </NavLink>
-          ))}
-        </div>
-        <div className="rail-foot">
-          <button className="rail-btn" type="button" onClick={toggleTheme} aria-label="Сменить тему" title="Сменить тему">
-            <IconMoon />
-            <IconSun />
-          </button>
-          <Link className="me" to="/settings" aria-label="Настройки" title="Настройки">
-            <span className="av" style={{ ['--c' as string]: avatarColor }}>
-              {user.avatar ? <img src={user.avatar} alt="" className="av-img" /> : user.display_name.charAt(0).toUpperCase()}
-            </span>
-          </Link>
-        </div>
-      </nav>
+        <aside className={isAdmin ? 'rail is-admin' : 'rail'} ref={railRef} aria-label="Разделы">
+          <div className="rail-bg-plate" aria-hidden="true" />
+          <div className="rail-dm" aria-hidden="true" />
+          <svg className="rail-frame" viewBox={`0 0 ${rw} ${rh}`} aria-hidden="true">
+            <path d={frameD} />
+            <path className="rf-glow" d={glowD} />
+          </svg>
 
-      <main className={wide ? 'wide' : undefined}>
-        <div className="top">
-          <div className="left">
-            <Kiki className="kiki-host top-k" config={kiki} companion follows pokeable />
+          <div className="rail-head">
+            <Kiki className="kiki-host" config={kiki} companion follows pokeable />
           </div>
-          <div className="right">
-            <Link className="icon-btn set-btn" to="/settings" aria-label="Настройки">
-              <IconUser />
-            </Link>
-            <button className="icon-btn" onClick={toggleTheme} aria-label="Сменить тему">
+
+          <div className="rail-diag rail-diag-top" aria-hidden="true">
+            <svg viewBox="0 0 84 46" preserveAspectRatio="none">
+              <line className="rd-main" x1="0" y1="45" x2="84" y2="1" />
+              <line className="rd-acc" x1="56" y1="15.7" x2="84" y2="1" />
+            </svg>
+          </div>
+
+          <div className="rail-mid">
+            <nav className="nav" aria-label="Основная навигация">
+              {navItems.map((n) => (
+                <div className="nav-slot" key={n.to}>
+                  <TransitionNavLink
+                    to={n.to}
+                    end={n.end}
+                    className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}
+                    aria-label={n.label}
+                  >
+                    <svg
+                      className="slot-svg"
+                      viewBox={`0 0 ${RAIL_W} ${slotH}`}
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <line className="sl-div sl-top" x1="0" y1={RAIL_SL} x2={RAIL_W} y2="0" />
+                      <line className="sl-div sl-bot" x1="0" y1={slotH} x2={RAIL_W} y2={slotS} />
+                      <line className="sl-hi" x1="0" y1={RAIL_SL} x2={RAIL_W} y2="0" />
+                      <line className="sl-hi" x1="0" y1={slotH} x2={RAIL_W} y2={slotS} />
+                      <line className="sl-edge" x1={RAIL_W - 1.75} y1="0.8" x2={RAIL_W - 1.75} y2={slotS - 0.8} />
+                    </svg>
+                    {n.icon}
+                  </TransitionNavLink>
+                  <span className="rail-tip" role="tooltip">{n.label}</span>
+                </div>
+              ))}
+            </nav>
+          </div>
+
+          <div className="rail-diag rail-diag-bot" aria-hidden="true">
+            <svg viewBox="0 0 84 46" preserveAspectRatio="none">
+              <line className="rd-main" x1="0" y1="45" x2="84" y2="1" />
+              <line className="rd-acc" x1="56" y1="15.7" x2="84" y2="1" />
+            </svg>
+          </div>
+
+          <div className="rail-foot">
+            <button className="rail-btn" type="button" onClick={toggleTheme} aria-label="Сменить тему" title="Сменить тему">
               <IconMoon />
               <IconSun />
             </button>
+            <TransitionLink className="me" to="/settings" aria-label="Настройки" title="Настройки">
+              <span className="av-wrap">
+                <span className="av" style={{ ['--c' as string]: avatarColor }}>
+                  {user.avatar ? <img src={user.avatar} alt="" className="av-img" /> : user.display_name.charAt(0).toUpperCase()}
+                </span>
+              </span>
+            </TransitionLink>
           </div>
-        </div>
-        <div
-          key={loc.pathname}
-          className={pageIn ? 'page page-in' : 'page'}
-          onAnimationEnd={(e) => {
-            if (e.animationName === 'page-in') setPageIn(false)
-          }}
-        >
-          <Outlet />
-        </div>
-      </main>
-      <Toasts />
+        </aside>
+
+        <main className={wide ? 'wide' : undefined}>
+          <div className="top">
+            <div className="left">
+              <Kiki className="kiki-host top-k" config={kiki} companion follows pokeable />
+            </div>
+            <div className="right">
+              <TransitionLink className="icon-btn set-btn" to="/settings" aria-label="Настройки">
+                <IconUser />
+              </TransitionLink>
+              <button className="icon-btn" onClick={toggleTheme} aria-label="Сменить тему">
+                <IconMoon />
+                <IconSun />
+              </button>
+            </div>
+          </div>
+          <div className="page-stage">
+            <div
+              key={loc.pathname}
+              className={pageIn ? 'page page-in' : 'page'}
+              onAnimationEnd={(e) => {
+                if (e.animationName === 'page-in') setPageIn(false)
+              }}
+            >
+              <Outlet />
+            </div>
+          </div>
+        </main>
+        <Toasts />
       </div>
     </>
   )

@@ -40,23 +40,21 @@ body { background: transparent; }
 :root[data-theme='dark'] .agenda, :root[data-theme='dark'] .newtile {
   box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 rgba(255, 255, 255, 0.14), var(--glass-shadow);
 }
-/* Фиксированный и модальный хром (десктоп): деликатное размытие; на сенсорных устройствах отключается полностью */
-.rail, dialog, .tf-list, .toast {
-  background: var(--glass-chrome);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
+/* Модальный хром без backdrop-filter: стабильная композиция без мерцания в Chromium */
+dialog, .tf-list, .toast {
+  background: var(--glass-strong);
   box-shadow: inset 0 0 0 1px var(--glass-border), inset 0 1px 0 var(--glass-edge), var(--glass-shadow);
 }
-:root[data-theme='dark'] .rail, :root[data-theme='dark'] .tf-list, :root[data-theme='dark'] .toast {
+:root[data-theme='dark'] .tf-list, :root[data-theme='dark'] .toast {
   box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--glass-shadow);
 }
 .panel, .list, .agenda, .newtile { border-radius: var(--r-glass); }
 .icon-btn { border-radius: 50%; }
 
 /* окна: плотнее, чтобы текст читался */
-dialog { background: var(--glass-strong); border-radius: 32px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-edge), 0 40px 90px -30px rgba(40, 20, 90, 0.55); }
+dialog { background: var(--glass-strong); border-radius: 32px; box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-edge), 0 40px 90px -30px rgba(40, 20, 90, 0.55); }
 :root[data-theme='dark'] dialog { box-shadow: inset 0 0 0 1px var(--glass-edge), 0 40px 90px -30px #000; }
-dialog::backdrop { background: rgba(30, 20, 60, 0.28); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+dialog::backdrop { background: rgba(16, 10, 34, 0.54); }
 .tf-list { background: var(--glass-strong); border-radius: 22px; }
 .toast { background: var(--glass-strong); color: var(--ink); }
 
@@ -67,12 +65,6 @@ body { overflow-x: clip; }
   content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; margin-left: -50vw; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 94%, transparent), color-mix(in srgb, var(--bg) 78%, transparent));
 }
-/* боковая панель */
-.rail { z-index: 13; margin: 12px 0 12px 12px; height: calc(100dvh - 24px); padding: 18px 0; border-radius: 34px; }
-.nav a { border-radius: 20px; }
-.nav a.active { background: color-mix(in srgb, var(--lilac) 70%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 16px -8px var(--lilac); }
-:root[data-theme='dark'] .nav a.active { background: color-mix(in srgb, var(--lilac) 22%, transparent); }
-
 /* поля и переключатели: матовые вставки внутри стекла */
 .fld input, .fld select, .note-body, .rt-edit, .tagbox, .seg { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .fld input, .fld select { border-radius: 16px; }
@@ -80,13 +72,10 @@ body { overflow-x: clip; }
 .seg button { border-radius: 14px; }
 .seg button.on { background: var(--glass-strong); box-shadow: 0 2px 8px -2px rgba(40, 20, 90, 0.25), inset 0 0 0 1px var(--glass-edge); }
 .btn { border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
-@media (hover: hover) { .btn:hover { border-radius: 18px; } }
 .btn.ghost { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 .mini { border-radius: 14px; }
 
-/* клетки и плашки календаря */
-@media (hover: hover) { .mc:hover { background: color-mix(in srgb, var(--lilac) 18%, transparent); } }
-/* .cchip использует полупрозрачную подложку из calendar.css без backdrop-filter */
+/* клетки и плашки календаря: hover задаётся в calendar.css, .cchip — без backdrop-filter */
 
 /* разметка на телефоне */
 .fab { display: none; }
@@ -94,21 +83,15 @@ body { overflow-x: clip; }
 @media (max-width: 720px) {
   :root { --r-glass: 26px; }
   .app { padding-top: 0; }
-  .rail {
-    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); transform: none; width: auto; margin: 0; height: auto;
-    padding: 6px 8px; border-radius: 30px; justify-content: center;
-  }
-  .nav { flex: 1; justify-content: space-between; gap: 2px; }
-  .nav a { flex: 1; max-width: 54px; width: auto; height: 46px; }
   .top { padding-top: calc(10px + env(safe-area-inset-top)); }
-  main { padding-inline: 14px; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
-  .toasts { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  main { padding-inline: 14px; padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .toasts { bottom: calc(78px + env(safe-area-inset-bottom)); }
   h1 { font-size: 26px; }
   .panel { padding: 18px; }
 
   /* окно становится листом снизу */
   dialog { margin: auto auto 0; width: 100%; max-width: none; max-height: 92dvh; border-radius: 30px 30px 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom)); }
-  dialog[open] { animation: sheetup 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  dialog[open] { animation: sheetup 0.22s ease-out; }
 
   /* календарь */
   .cal-head { align-items: stretch; }
@@ -174,7 +157,7 @@ body { overflow-x: clip; }
   .col, .dayh { scroll-snap-align: start; }
   .year { gap: 12px; }
 }
-@keyframes sheetup { from { opacity: 0; transform: translateY(60px); } }
+@keyframes sheetup { from { opacity: 0; transform: translateY(16px); } }
 
 /* значки вместо подписей на телефоне и отклик на касание */
 .ib { display: none; }

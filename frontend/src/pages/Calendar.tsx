@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { TransitionLink } from '../components/TransitionLink'
+import { getPageCache, setPageCache } from '../lib/pageCache'
+import { useViewNav } from '../lib/useViewNav'
 import { api, errText } from '../api/client'
 import type { CalEvent, Calendar as Cal, Deadlines } from '../api/types'
 import { CalendarFormDialog } from '../components/CalendarFormDialog'
@@ -88,13 +90,15 @@ function assignLanes(items: Omit<AllDayItem, 'lane'>[]): AllDayItem[] {
 export function Calendar() {
   const { calendars, loaded, upsert, remove } = useCalendars()
   const toast = useUi((s) => s.toast)
-  const nav = useNavigate()
+  const nav = useViewNav()
   const today = useMemo(() => new Date(), [])
   const [view, setViewState] = useState<CalView>('month')
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()))
-  const [events, setEvents] = useState<CalEvent[]>([])
-  const [deadlines, setDeadlines] = useState<Deadlines>({ lists: [], tasks: [] })
-  const [summary, setSummary] = useState<Record<string, DaySummary>>({})
+  const initRange = viewRange('month', startOfDay(new Date()))
+  const initKey = `cal:ev:month:${isoLocal(initRange.start)}:${initRange.days}`
+  const [events, setEvents] = useState<CalEvent[]>(() => getPageCache<{ events: CalEvent[]; deadlines: Deadlines }>(initKey)?.events ?? [])
+  const [deadlines, setDeadlines] = useState<Deadlines>(() => getPageCache<{ events: CalEvent[]; deadlines: Deadlines }>(initKey)?.deadlines ?? { lists: [], tasks: [] })
+  const [summary, setSummary] = useState<Record<string, DaySummary>>(() => getPageCache<Record<string, DaySummary>>(`cal:sum:${today.getFullYear()}`) ?? {})
   const [eventDialog, setEventDialog] = useState<{ event: CalEvent | null; readOnly?: boolean; initial?: { date: string; from: string; to: string } } | null>(null)
   const [creating, setCreating] = useState(false)
   const announced = useRef(false)
@@ -128,6 +132,7 @@ export function Calendar() {
         const { data } = await api.get<{ days: Record<string, DaySummary> }>('/events/summary/', {
           params: { from: isoLocal(start), to: isoLocal(addDays(start, days - 1)), tz },
         })
+        setPageCache(`cal:sum:${start.getFullYear()}`, data.days)
         setSummary(data.days)
         return
       }
@@ -135,6 +140,7 @@ export function Calendar() {
         api.get<CalEvent[]>('/events/', { params: { from: start.toISOString(), to: addDays(start, days).toISOString() } }),
         api.get<Deadlines>('/deadlines/', { params: { from: isoLocal(start), to: isoLocal(addDays(start, days - 1)) } }),
       ])
+      setPageCache(`cal:ev:${view}:${isoLocal(start)}:${days}`, { events: ev.data, deadlines: dl.data })
       setEvents(ev.data)
       setDeadlines(dl.data)
     } catch (e) {
@@ -380,9 +386,9 @@ export function Calendar() {
               {c.name}
               {c.members.length > 1 ? <IconUsers /> : <IconLock />}
             </button>
-            <Link className="cm" to={`/calendar/${c.id}`} aria-label={`Управлять календарём «${c.name}»`} title="Управлять">
+            <TransitionLink className="cm" to={`/calendar/${c.id}`} aria-label={`Управлять календарём «${c.name}»`} title="Управлять">
               <GearIcon />
-            </Link>
+            </TransitionLink>
           </span>
         ))}
         {loaded && mine.length === 0 && <p className="empty" style={{ padding: 0 }}>Календарей пока нет. Создайте первый.</p>}

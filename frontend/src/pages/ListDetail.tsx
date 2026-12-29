@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Mark } from '../components/Mark'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
+import { getPageCache, setPageCache } from '../lib/pageCache'
+import { useViewNav } from '../lib/useViewNav'
 import axios from 'axios'
 import { api, errText } from '../api/client'
 import type { ListRole, Sched, Task, TaskList } from '../api/types'
@@ -28,7 +30,7 @@ import { useToday } from './Today'
 
 export function ListDetail() {
   const id = Number(useParams().id)
-  const nav = useNavigate()
+  const nav = useViewNav()
   const me = useAuth((s) => s.user)!
   const toast = useUi((s) => s.toast)
   const upsert = useLists((s) => s.upsert)
@@ -39,8 +41,9 @@ export function ListDetail() {
   const [adding, setAdding] = useState(false)
   const addingRef = useRef(false)
   const assigning = useRef(new Set<number>())
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [loaded, setLoaded] = useState(false)
+  const cachedTasks = getPageCache<Task[]>(`list:${id}:tasks`)
+  const [tasks, setTasks] = useState<Task[]>(() => cachedTasks ?? [])
+  const [loaded, setLoaded] = useState(() => cachedTasks !== undefined)
   const [title, setTitle] = useState('')
   const [dialog, setDialog] = useState<'sched' | 'invite' | 'edit' | 'look' | null>(null)
   const [dateTask, setDateTask] = useState<Task | null>(null)
@@ -63,6 +66,7 @@ export function ListDetail() {
       upsert(data)
       if (data.my_status === 'ok') {
         const res = await api.get<Task[]>(`/lists/${id}/tasks/`, { params: { date: isoLocal() } })
+        setPageCache(`list:${id}:tasks`, res.data)
         setTasks(res.data)
       }
       setLoadError('')

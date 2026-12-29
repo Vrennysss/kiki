@@ -97,7 +97,7 @@ def note_payload(note: Note, user) -> dict:
 
 
 def _notes():
-    return Note.objects.select_related("updated_by").prefetch_related("members__user", "tags")
+    return Note.objects.select_related("updated_by").prefetch_related("members__user", "tags").order_by("-created_at", "-id")
 
 
 def _payload(user, note_id) -> dict:

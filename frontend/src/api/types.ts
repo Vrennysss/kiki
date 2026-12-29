@@ -13,6 +13,7 @@ export interface Prefs {
   follow?: boolean
   react?: boolean
   bg?: Partial<BgConfig>
+  bg_anim?: boolean
   dotMatrix?: DotMatrixMode
 }
 

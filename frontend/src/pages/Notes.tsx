@@ -11,6 +11,7 @@ import { COVERS, presetUri } from '../lib/appearance'
 import { plural } from '../lib/dates'
 import { trashLeftText } from '../lib/notes'
 import { toPlain } from '../lib/richtext'
+import { getPageCache, setPageCache } from '../lib/pageCache'
 import { useUi } from '../store/ui'
 
 const TILT = [-1.4, 0.9, -0.5, 1.3, -0.9, 0.5]
@@ -32,9 +33,9 @@ const when = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: '
 /** Заметки-бумажки: поиск, теги, цвета, архив, корзина и приглашение людей. */
 export function Notes() {
   const toast = useUi((s) => s.toast)
-  const [data, setData] = useState<NotesResponse | null>(null)
   const [view, setView] = useState<NoteView>('active')
-  const [loadedView, setLoadedView] = useState<NoteView | null>(null)
+  const [data, setData] = useState<NotesResponse | null>(() => getPageCache<NotesResponse>('notes:active:') ?? null)
+  const [loadedView, setLoadedView] = useState<NoteView | null>(() => (getPageCache<NotesResponse>('notes:active:') ? 'active' : null))
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState('')
   const [dialog, setDialog] = useState<{ note: Note | null } | null>(null)
@@ -49,6 +50,7 @@ export function Notes() {
         params: { view: v, q: q.trim() || undefined, tag: t || undefined },
       })
       if (mine === seq.current) {
+        if (!q.trim()) setPageCache(`notes:${v}:${t}`, res)
         setData(res)
         setLoadedView(v)
         setError('')
@@ -71,6 +73,11 @@ export function Notes() {
     if (next === view) return
     setView(next)
     setTag('')
+    const cached = !query.trim() ? getPageCache<NotesResponse>(`notes:${next}:`) : undefined
+    if (cached) {
+      setData(cached)
+      setLoadedView(next)
+    }
   }
 
   const ready = data !== null && loadedView === view
@@ -126,7 +133,6 @@ export function Notes() {
   return (
     <section>
       <h1>Заметки</h1>
-      <p className="sub">Записки для себя и для близких. Поделиться можно отдельной заметкой: человек увидит её, только когда примет приглашение.</p>
 
       <div className="note-tabs-row">
         <div className="seg note-tabs" role="group" aria-label="Раздел заметок">
@@ -187,9 +193,8 @@ export function Notes() {
       <div className="notebar">
         <input type="search" className="nsearch" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Искать по заголовкам, тексту и тегам" aria-label="Поиск по заметкам" />
         {view === 'active' && (
-          <button className="btn" onClick={() => setDialog({ note: null })} aria-label="Новая заметка">
+          <button type="button" className="btn note-add-btn" onClick={() => setDialog({ note: null })} aria-label="Новая заметка" title="Новая заметка">
             <IconPlus />
-            <span className="lbl">Новая заметка</span>
           </button>
         )}
       </div>
@@ -212,11 +217,10 @@ export function Notes() {
       <div className="papers">
         {notes.map((n) => {
           const cov = n.cover_preset && COVERS[n.cover_preset] ? n.cover_preset : ''
-          const covLayout = cov ? (n.cover_layout === 'bg' ? 'bg' : 'hdr') : ''
           return (
-            <button key={n.id} className={`paper tint c-${n.color}${cov ? ` has-cvr-${covLayout}` : ''}`} style={{ ['--tilt' as string]: `${TILT[n.id % TILT.length]}deg` }} onClick={() => setDialog({ note: n })} aria-label={`Заметка ${n.title || toPlain(n.body).slice(0, 30)}`}>
+            <button key={n.id} className={`paper tint c-${n.color}${cov ? ' has-cvr-bg' : ''}`} style={{ ['--tilt' as string]: `${TILT[n.id % TILT.length]}deg` }} onClick={() => setDialog({ note: n })} aria-label={`Заметка ${n.title || toPlain(n.body).slice(0, 30)}`}>
               {cov && (
-                <span className={`note-cvr-${covLayout}`} aria-hidden="true">
+                <span className="note-cvr-bg" aria-hidden="true">
                   <img src={presetUri(cov)} alt="" />
                 </span>
               )}

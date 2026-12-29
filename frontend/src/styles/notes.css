@@ -34,8 +34,11 @@
 :root[data-theme='dark'] .nsearch { box-shadow: inset 0 0 0 1px var(--line); }
 .nsearch::placeholder { color: var(--ink-2); opacity: 0.8; }
 .tagbar { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
-.chip.tg { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; padding: 5px 12px; cursor: pointer; transition: transform 0.3s var(--spring); }
-@media (hover: hover) { .chip.tg:hover { transform: translateY(-1px); } }
+.chip.tg { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; padding: 5px 12px; cursor: pointer; transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease; }
+@media (hover: hover) {
+  .chip.tg:hover { background: color-mix(in srgb, var(--lilac) 20%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lilac) 65%, var(--line)); }
+  .chip.tg.on:hover { background: color-mix(in srgb, var(--lilac) 88%, #6846d4); box-shadow: none; }
+}
 .chip.tg.on { background: var(--lilac); color: #2b2542; box-shadow: none; }
 .chip.tg small { opacity: 0.6; margin-left: 2px; }
 
@@ -63,7 +66,7 @@ dialog.note-paper-dlg {
   color: #2b2542;
   border: 1px solid color-mix(in srgb, var(--cd) 28%, rgba(43, 37, 66, 0.08));
   box-shadow: 0 10px 24px -14px rgba(55, 38, 110, 0.2);
-  transition: transform 0.35s var(--spring), box-shadow 0.3s ease, border-color 0.3s ease;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
 }
 .paper::before {
   content: '';
@@ -75,6 +78,7 @@ dialog.note-paper-dlg {
   border-radius: 2px;
   background: linear-gradient(90deg, transparent, var(--cd) 28%, var(--cd) 72%, transparent);
   opacity: 0.72;
+  transition: opacity 0.22s ease, box-shadow 0.22s ease;
   pointer-events: none;
 }
 .paper::after {
@@ -91,9 +95,13 @@ dialog.note-paper-dlg {
 }
 @media (hover: hover) {
   .paper:hover {
-    transform: translateY(-4px);
-    border-color: color-mix(in srgb, var(--cd) 48%, rgba(43, 37, 66, 0.1));
-    box-shadow: 0 20px 38px -18px rgba(55, 38, 110, 0.3);
+    border-color: color-mix(in srgb, var(--cd) 62%, rgba(43, 37, 66, 0.14));
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--cd) 32%, transparent),
+      0 14px 32px -14px color-mix(in srgb, var(--cd) 42%, rgba(55, 38, 110, 0.28));
+  }
+  .paper:hover::before {
+    opacity: 1;
   }
 }
 .paper h2 { font-size: 17px; line-height: 1.25; margin-bottom: 6px; padding-right: 18px; overflow-wrap: anywhere; }
@@ -142,11 +150,15 @@ dialog.note-paper-dlg {
 }
 @media (hover: hover) {
   :root[data-theme='dark'] .paper:hover {
-    border-color: color-mix(in srgb, var(--c, var(--lilac)) 62%, transparent);
+    border-color: color-mix(in srgb, var(--c, var(--lilac)) 74%, transparent);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--c, var(--lilac)) 36%, transparent),
-      0 22px 46px -20px rgba(0, 0, 0, 0.96),
-      0 0 24px -12px color-mix(in srgb, var(--c, var(--lilac)) 45%, transparent);
+      inset 0 1px 0 color-mix(in srgb, var(--c, var(--lilac)) 46%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--c, var(--lilac)) 34%, transparent),
+      0 14px 32px -14px rgba(0, 0, 0, 0.92),
+      0 0 26px -8px color-mix(in srgb, var(--c, var(--lilac)) 55%, transparent);
+  }
+  :root[data-theme='dark'] .paper:hover::before {
+    box-shadow: 0 0 10px color-mix(in srgb, var(--c, var(--lilac)) 70%, transparent);
   }
 }
 :root[data-theme='dark'] .paper h2 { color: #ffffff; }
@@ -192,7 +204,6 @@ dialog.note-paper-dlg {
   .paper { margin-bottom: 10px; padding: 12px 13px 10px; border-radius: 18px 6px 18px 18px; }
   .paper::before { left: 10px; right: 10px; }
   .paper::after { top: 10px; right: 10px; width: 6px; height: 6px; }
-  @media (hover: hover) { .paper:hover { transform: none; } }
   .paper h2 { font-size: 14.5px; margin-bottom: 4px; padding-right: 14px; }
   .paper .pbody { font-size: 13px; line-height: 1.35; max-height: 11em; }
   .paper .chips { margin-top: 8px; gap: 4px; }
@@ -477,7 +488,10 @@ dialog.note-paper-dlg .note-view-leave .mini {
 .rt p { margin: 0; min-height: 1.4em; overflow-wrap: anywhere; }
 .rt h3 { font-size: 1.12em; margin: 0.45em 0 0.2em; line-height: 1.3; overflow-wrap: anywhere; }
 .rt ul, .rt ol { margin: 0.2em 0; padding-left: 1.45em; }
+.rt ol { padding-left: 2em; }
 .rt li { overflow-wrap: anywhere; }
+.paper .pbody .rt, .paper .pbody ol, .paper .pbody ul, .paper .pbody li { max-width: 100%; min-width: 0; }
+.paper .pbody ol { list-style-position: inside; padding-left: 0; }
 .rt ul.todo { list-style: none; padding-left: 0; }
 .rt ul.todo li { position: relative; padding-left: 30px; min-height: 1.4em; }
 .rt ul.todo li::before { content: ''; position: absolute; left: 2px; top: 0.22em; width: 17px; height: 17px; box-sizing: border-box; border-radius: 6px; border: 2px solid currentColor; opacity: 0.5; }
@@ -487,8 +501,8 @@ dialog.note-paper-dlg .note-view-leave .mini {
 .rt-edit:not(.ro) ul.todo li::before { cursor: pointer; }
 .rt-wrap { margin-top: 6px; }
 .rt-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; }
-.rt-b { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 13px 11px 13px 11px; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--ink); font-size: 15px; transition: transform 0.3s var(--spring), background 0.2s; }
-@media (hover: hover) { .rt-b:hover { transform: translateY(-1px); } }
+.rt-b { min-width: 36px; height: 36px; padding: 0 8px; border-radius: 13px 11px 13px 11px; display: inline-grid; place-items: center; background: var(--surface-2); color: var(--ink); font-size: 15px; transition: background-color 0.2s ease, color 0.2s ease; }
+@media (hover: hover) { .rt-b:hover { background: color-mix(in srgb, var(--lilac) 22%, var(--surface-2)); } }
 .rt-b.on { background: var(--lilac); color: #2b2542; }
 .rt-b .rt-h { font: 600 14px var(--display); }
 .rt-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
@@ -851,7 +865,7 @@ dialog.note-paper-dlg.has-cvr-bg .note-view-leave .mini {
   pointer-events: none;
 }
 @media (hover: hover) {
-  .note-cgrid button:hover { transform: scale(1.05); }
+  .note-cgrid button:hover { box-shadow: inset 0 0 0 1.5px var(--lilac); }
 }
 .note-cgrid button.on {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
@@ -889,4 +903,127 @@ dialog.note-paper-dlg.has-cvr-bg .note-view-leave .mini {
     height: 50px;
     border-radius: 11px;
   }
+}
+
+/* Кнопка-иконка «Новая заметка» */
+.note-add-btn {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.note-add-btn .ico {
+  width: 20px;
+  height: 20px;
+}
+
+/* Шапка и строгие иконки действий в окне просмотра заметки */
+dialog.note-paper-dlg::after {
+  display: none;
+}
+dialog.note-paper-dlg .note-view-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+dialog.note-paper-dlg .note-view-head .note-view-title {
+  margin: 0;
+  padding-right: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+dialog.note-paper-dlg .note-view-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin: -4px -6px 0 0;
+}
+dialog.note-paper-dlg .note-ico-btn {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 6px;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  transition: opacity 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+dialog.note-paper-dlg .note-ico-btn .ico {
+  width: 18px;
+  height: 18px;
+}
+dialog.note-paper-dlg .note-ico-btn.armed {
+  padding: 6px 10px;
+  opacity: 1;
+  color: var(--peach);
+  background-color: color-mix(in srgb, var(--peach) 16%, transparent);
+  font-weight: 500;
+}
+@media (hover: hover) {
+  dialog.note-paper-dlg .note-ico-btn:hover {
+    opacity: 1;
+    background-color: rgba(43, 37, 66, 0.08);
+  }
+  :root[data-theme='dark'] dialog.note-paper-dlg .note-ico-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+  dialog.note-paper-dlg .note-ico-btn.danger:hover {
+    color: var(--peach);
+  }
+}
+
+/* Кликабельные чекбоксы в просмотре */
+.rt-edit.ro.todo-interactive ul.todo li {
+  cursor: pointer;
+}
+
+/* Свёрнутый блок оформления при редактировании */
+.note-appear-fold {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.note-appear-fold summary {
+  cursor: pointer;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+  transition: color 0.18s ease;
+}
+.note-appear-fold summary::-webkit-details-marker {
+  display: none;
+}
+.note-appear-fold summary::before {
+  content: '▸';
+  font-size: 12px;
+  display: inline-block;
+}
+.note-appear-fold[open] summary::before {
+  content: '▾';
+}
+@media (hover: hover) {
+  .note-appear-fold summary:hover {
+    color: var(--ink);
+  }
+}
+.note-appear-body {
+  margin-top: 10px;
 }

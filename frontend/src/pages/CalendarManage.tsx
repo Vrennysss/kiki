@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { TransitionLink } from '../components/TransitionLink'
 import { Mark } from '../components/Mark'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
+import { getPageCache, setPageCache } from '../lib/pageCache'
+import { useViewNav } from '../lib/useViewNav'
 import { api, errText } from '../api/client'
 import type { CalEvent, Calendar, ListRole } from '../api/types'
 import { CalendarFormDialog } from '../components/CalendarFormDialog'
@@ -26,13 +29,15 @@ function fmtWhen(ev: CalEvent): string {
 
 export function CalendarManage() {
   const id = Number(useParams().id)
-  const nav = useNavigate()
+  const nav = useViewNav()
   const me = useAuth((s) => s.user)!
   const toast = useUi((s) => s.toast)
   const { upsert, remove } = useCalendars()
   const calendar = useCalendars((s) => s.calendars.find((c) => c.id === id))
+  const cachedEvents = getPageCache<CalEvent[]>(`cal:${id}:events`)
   const [missing, setMissing] = useState(false)
-  const [events, setEvents] = useState<CalEvent[]>([])
+  const [events, setEvents] = useState<CalEvent[]>(() => cachedEvents ?? [])
+  const [loaded, setLoaded] = useState(() => cachedEvents !== undefined)
   const [dialog, setDialog] = useState<'invite' | 'edit' | null>(null)
   const [eventDialog, setEventDialog] = useState<{ event: CalEvent | null } | null>(null)
 
@@ -48,8 +53,11 @@ export function CalendarManage() {
         const res = await api.get<CalEvent[]>('/events/', {
           params: { from: from.toISOString(), to: addDays(from, HORIZON_DAYS).toISOString() },
         })
-        setEvents(res.data.filter((e) => e.calendar_id === id))
+        const next = res.data.filter((e) => e.calendar_id === id)
+        setPageCache(`cal:${id}:events`, next)
+        setEvents(next)
       }
+      setLoaded(true)
     } catch {
       setMissing(true)
     }
@@ -121,10 +129,10 @@ export function CalendarManage() {
   if (calendar.my_status === 'pending') {
     return (
       <section>
-        <Link to="/calendar" className="back">
+        <TransitionLink to="/calendar" className="back" restoreScroll>
           <IconBack />
           Все календари
-        </Link>
+        </TransitionLink>
         <h1><Mark name={calendar.icon} color={calendar.color} className="mrk-h" />{calendar.name}</h1>
         <div className={`inv tint c-${calendar.color}`}>
           <div>
@@ -143,10 +151,10 @@ export function CalendarManage() {
 
   return (
     <section>
-      <Link to="/calendar" className="back">
+      <TransitionLink to="/calendar" className="back" restoreScroll>
         <IconBack />
         Все календари
-      </Link>
+      </TransitionLink>
       <div className="whead">
         <div>
           <h1><Mark name={calendar.icon} color={calendar.color} className="mrk-h" />{calendar.name}</h1>
@@ -184,7 +192,7 @@ export function CalendarManage() {
         <h2>События</h2>
       </div>
       <ul className="list">
-        {events.length === 0 && <li className="empty">Событий пока нет. {canEdit ? 'Добавьте первое.' : ''}</li>}
+        {loaded && events.length === 0 && <li className="empty">Событий пока нет. {canEdit ? 'Добавьте первое.' : ''}</li>}
         {events.map((ev) => (
           <li key={ev.id} className="row">
             <i className={`dot c-${calendar.color}`} />

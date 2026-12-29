@@ -1,5 +1,4 @@
 /* Стили KIKI (чёрная дыра и тёмный неон OLED, из mockups/kiki-blackhole.html) */
-.kiki-host { transform: translateZ(0); backface-visibility: hidden; }
 .kwrap { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
 .fl, .kk { width: 100%; height: 100%; display: grid; place-items: center; }
 .kk { transform-origin: 50% 90%; }

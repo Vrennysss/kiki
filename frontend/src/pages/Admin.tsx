@@ -10,6 +10,7 @@ import { kDenied, kReact } from '../kiki/runtime'
 import { plural } from '../lib/dates'
 import { fmtSize } from '../lib/vault'
 import { useAuth } from '../store/auth'
+import { getPageCache, setPageCache } from '../lib/pageCache'
 import { useUi } from '../store/ui'
 
 const STATUS: Record<string, string> = { active: 'Ждёт', accepted: 'Принято', revoked: 'Отозвано', expired: 'Истекло' }
@@ -21,8 +22,10 @@ const day = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'n
 export function Admin() {
   const me = useAuth((s) => s.user)!
   const toast = useUi((s) => s.toast)
-  const [data, setData] = useState<AdminUsers | null>(null)
-  const [invites, setInvites] = useState<AdminInvite[]>([])
+  const cachedAdmin = getPageCache<{ data: AdminUsers; invites: AdminInvite[] }>('admin')
+  const [data, setData] = useState<AdminUsers | null>(() => cachedAdmin?.data ?? null)
+  const [invites, setInvites] = useState<AdminInvite[]>(() => cachedAdmin?.invites ?? [])
+  const [loaded, setLoaded] = useState(() => cachedAdmin !== undefined)
   const [inviting, setInviting] = useState(false)
   const [created, setCreated] = useState<AdminInvite | null>(null)
   const [reset, setReset] = useState<{ user: AdminUser; link: ResetLink } | null>(null)
@@ -30,8 +33,10 @@ export function Admin() {
   const load = useCallback(async () => {
     try {
       const [u, i] = await Promise.all([api.get<AdminUsers>('/admin/users/'), api.get<AdminInvite[]>('/admin/invitations/')])
+      setPageCache('admin', { data: u.data, invites: i.data })
       setData(u.data)
       setInvites(i.data)
+      setLoaded(true)
     } catch (e) {
       toast(errText(e))
     }
@@ -98,7 +103,7 @@ export function Admin() {
       </div>
       <p className="sub" style={{ marginTop: 4 }}>По ссылке можно один раз создать аккаунт. После входа человек сможет делиться с вами и с другими своими списками, заметками, календарями и файлами.</p>
       <ul className="list">
-        {invites.length === 0 && <li className="empty">Приглашений пока нет. Создайте ссылку и отправьте человеку.</li>}
+        {loaded && invites.length === 0 && <li className="empty">Приглашений пока нет. Создайте ссылку и отправьте человеку.</li>}
         {invites.map((i) => (
           <li key={i.id} className="row">
             <div className="grow">

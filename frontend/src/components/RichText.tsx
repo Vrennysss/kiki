@@ -46,6 +46,8 @@ interface Props {
   /** Меняется, когда в редактор нужно подставить другой текст (открыли другую заметку). */
   resetKey: unknown
   readOnly?: boolean
+  /** ????????? ??????????? ???????? ? ?????? readOnly (???????? ???????). */
+  onToggleTodo?: (md: string) => void
   placeholder?: string
 }
 
@@ -57,7 +59,7 @@ const ancestor = (node: Node | null, root: HTMLElement, test: (el: HTMLElement) 
 }
 
 /** Редактор заметки: жирный, курсив, подчёркивание, зачёркивание, заголовок, списки и список дел. */
-export function RichEditor({ value, onChange, resetKey, readOnly, placeholder }: Props) {
+export function RichEditor({ value, onChange, resetKey, readOnly, onToggleTodo, placeholder }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [empty, setEmpty] = useState(!value.trim())
   const [active, setActive] = useState<Set<Active>>(new Set())
@@ -248,8 +250,15 @@ export function RichEditor({ value, onChange, resetKey, readOnly, placeholder }:
       window.open((target as HTMLImageElement).src, '_blank', 'noopener')
       return
     }
-    const li = target
-    if (readOnly || li.tagName !== 'LI' || !li.parentElement?.classList.contains('todo')) return
+    const li = target.closest('li')
+    if (!li || !li.parentElement?.classList.contains('todo')) return
+    if (readOnly) {
+      if (!onToggleTodo) return
+      li.classList.toggle('done')
+      const el = ref.current
+      if (el) onToggleTodo(domToMd(el))
+      return
+    }
     if (e.clientX - li.getBoundingClientRect().left > 30) return
     li.classList.toggle('done')
     sync()
@@ -305,7 +314,7 @@ export function RichEditor({ value, onChange, resetKey, readOnly, placeholder }:
         {empty && !readOnly && placeholder && <span className="rt-ph">{placeholder}</span>}
         <div
           ref={ref}
-          className={`rt rt-edit${readOnly ? ' ro' : ''}${dragging ? ' drop' : ''}`}
+          className={`rt rt-edit${readOnly ? ' ro' : ''}${readOnly && onToggleTodo ? ' todo-interactive' : ''}${dragging ? ' drop' : ''}`}
           contentEditable={!readOnly}
           suppressContentEditableWarning
           role="textbox"

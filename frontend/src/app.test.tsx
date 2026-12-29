@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { errText } from './api/client'
 import { ConfirmButton } from './components/ConfirmButton'
 import { createKiki, DEFAULT_KIKI, parseKikiConfig } from './kiki'
-import { DEFAULT_DOT_MATRIX, parseDotMatrix, useUi } from './store/ui'
+import { MemoryRouter } from 'react-router-dom'
+import { useAuth } from './store/auth'
+import { Settings } from './pages/Settings'
+import { BG_ANIM_STORAGE_KEY, DEFAULT_BG_ANIM, DEFAULT_DOT_MATRIX, parseBgAnim, parseDotMatrix, useUi } from './store/ui'
 import { safeNext } from './pages/Login'
 import { greeting } from './pages/Today'
 
@@ -88,6 +91,70 @@ describe('Dot-Matrix', () => {
     useUi.getState().setDotMatrix('high')
     k.destroy()
     host.remove()
+  })
+})
+
+describe('BgAnim', () => {
+  it('defaults to false and switches data-bg-anim + localStorage', () => {
+    expect(DEFAULT_BG_ANIM).toBe(false)
+    expect(parseBgAnim(undefined)).toBe(false)
+    expect(parseBgAnim(false)).toBe(false)
+    expect(parseBgAnim('off')).toBe(false)
+    expect(parseBgAnim(true)).toBe(true)
+    expect(parseBgAnim('on')).toBe(true)
+    expect(parseBgAnim('true')).toBe(true)
+
+    expect(useUi.getState().bgAnim).toBe(false)
+    expect(document.documentElement.dataset.bgAnim).toBe('off')
+
+    useUi.getState().setBgAnim(true)
+    expect(useUi.getState().bgAnim).toBe(true)
+    expect(document.documentElement.dataset.bgAnim).toBe('on')
+    expect(localStorage.getItem(BG_ANIM_STORAGE_KEY)).toBe('on')
+
+    useUi.getState().setBgAnim(false)
+    expect(useUi.getState().bgAnim).toBe(false)
+    expect(document.documentElement.dataset.bgAnim).toBe('off')
+    expect(localStorage.getItem(BG_ANIM_STORAGE_KEY)).toBe('off')
+  })
+
+  it('toggles background animation in Settings (App tab)', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+    const savePrefs = vi.fn().mockResolvedValue(undefined)
+    useUi.getState().setBg({ style: 'harmony', intensity: 'mid' })
+    useUi.getState().setBgAnim(false)
+    useAuth.setState({
+      user: {
+        id: 1,
+        email: 'test@example.com',
+        display_name: 'Test',
+        prefs: {},
+        date_joined: '2026-01-01',
+        is_admin: false,
+      },
+      status: 'authed',
+      savePrefs,
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/settings?tab=app']}>
+        <Settings />
+      </MemoryRouter>,
+    )
+
+    const group = screen.getByRole('group', { name: 'Анимация фона' })
+    const buttons = group.querySelectorAll('button')
+    expect(buttons).toHaveLength(2)
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'false')
+
+    const user = userEvent.setup()
+    await user.click(buttons[1])
+    expect(useUi.getState().bgAnim).toBe(true)
+    expect(document.documentElement.dataset.bgAnim).toBe('on')
+    expect(savePrefs).toHaveBeenCalledWith({ bg_anim: true })
+
+    useUi.getState().setBgAnim(false)
   })
 })
 

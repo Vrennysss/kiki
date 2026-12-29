@@ -3,6 +3,7 @@ import { api, ensureCsrf } from '../api/client'
 import type { Prefs, User } from '../api/types'
 import { applyKikiPrefs } from '../kiki/runtime'
 import { parseBgConfig } from '../lib/background'
+import { clearPageCache } from '../lib/pageCache'
 import { useBirthdays } from './birthdays'
 import { useCalendars } from './calendars'
 import { useLists } from './lists'
@@ -31,6 +32,7 @@ function applyPrefs(user: User) {
   applyKikiPrefs({ motion: p.motion ?? 'full', follow: p.follow ?? true, react: p.react ?? true })
   if (p.theme) useUi.getState().setTheme(p.theme, undefined, true)
   if (p.bg) useUi.getState().setBg(parseBgConfig(p.bg))
+  if (typeof p.bg_anim === 'boolean') useUi.getState().setBgAnim(p.bg_anim)
   if (p.dotMatrix) useUi.getState().setDotMatrix(parseDotMatrix(p.dotMatrix))
 }
 
@@ -68,6 +70,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       useWishlists.getState().reset()
       useZones.getState().reset()
       usePeople.getState().reset()
+      clearPageCache()
     }
   },
 

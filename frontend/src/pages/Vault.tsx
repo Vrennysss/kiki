@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { TransitionLink } from '../components/TransitionLink'
 import { Mark } from '../components/Mark'
-import { Link } from 'react-router-dom'
+
 import { api, errText } from '../api/client'
 import type { FileGroup, VaultFile, VaultQuota, Zone } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -15,6 +16,7 @@ import { kDenied, kReact } from '../kiki/runtime'
 import { plural } from '../lib/dates'
 import { filterByGroup, groupSections, type GroupFilter } from '../lib/groups'
 import { downloadUrl, fmtSize, isImageName, untilShort } from '../lib/vault'
+import { getPageCache, setPageCache } from '../lib/pageCache'
 import { useUi } from '../store/ui'
 import { useZones } from '../store/zones'
 
@@ -30,13 +32,14 @@ export function Vault() {
   const toast = useUi((s) => s.toast)
   const { zones, loaded: zonesLoaded, load: loadZones, upsert, remove } = useZones()
   const [tab, setTab] = useState<Tab>('mine')
-  const [files, setFiles] = useState<VaultFile[]>([])
-  const [quota, setQuota] = useState<VaultQuota | null>(null)
-  const [filesLoaded, setFilesLoaded] = useState(false)
+  const cached = getPageCache<{ files: VaultFile[]; quota: VaultQuota; groups: FileGroup[] }>('vault:mine')
+  const [files, setFiles] = useState<VaultFile[]>(() => cached?.files ?? [])
+  const [quota, setQuota] = useState<VaultQuota | null>(() => cached?.quota ?? null)
+  const [filesLoaded, setFilesLoaded] = useState(() => cached !== undefined)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [over, setOver] = useState(false)
   const [sharing, setSharing] = useState<number | null>(null)
-  const [groups, setGroups] = useState<FileGroup[]>([])
+  const [groups, setGroups] = useState<FileGroup[]>(() => cached?.groups ?? [])
   const [filter, setFilter] = useState<GroupFilter>('all')
   const [groupDialog, setGroupDialog] = useState<{ group: FileGroup | null } | null>(null)
   const [creating, setCreating] = useState(false)
@@ -49,6 +52,7 @@ export function Vault() {
         api.get<{ files: VaultFile[]; quota: VaultQuota }>('/vault/files/'),
         api.get<FileGroup[]>('/vault/groups/'),
       ])
+      setPageCache('vault:mine', { files: res.data.files, quota: res.data.quota, groups: gr.data })
       setFiles(res.data.files)
       setQuota(res.data.quota)
       setGroups(gr.data)
@@ -306,7 +310,7 @@ export function Vault() {
             {myZones.map((z, i) => {
               const owner = z.members.find((m) => m.user_id === z.owner_id)
               return (
-                <Link key={z.id} to={`/vault/zones/${z.id}`} className={`tile tint c-${z.color}`} style={{ borderRadius: SHAPES[i % 4] }}>
+                <TransitionLink key={z.id} to={`/vault/zones/${z.id}`} className={`tile tint c-${z.color}`} style={{ borderRadius: SHAPES[i % 4] }}>
                   <h2><Mark name={z.icon} color={z.color} className="mrk-t" />{z.name}</h2>
                   <small>
                     {z.files === 0 ? 'Файлов пока нет' : plural(z.files, 'файл', 'файла', 'файлов')}.{' '}
@@ -315,7 +319,7 @@ export function Vault() {
                   <span className="stack">
                     {z.members.map((m) => <MemberAvatar key={m.user_id} m={m} size={26} />)}
                   </span>
-                </Link>
+                </TransitionLink>
               )
             })}
             {zonesLoaded && <button className="newtile" onClick={() => setCreating(true)}>Новая зона</button>}

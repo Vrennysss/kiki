@@ -49,8 +49,6 @@
   pointer-events: none;
   overflow: hidden;
   isolation: isolate;
-  transform: translateZ(0);
-  backface-visibility: hidden;
 }
 
 .app-bg-layer {
@@ -131,8 +129,6 @@
   width: 100%;
   height: 100%;
   display: block;
-  transform: translateZ(0);
-  backface-visibility: hidden;
 }
 
 /* 3 · Орбитальные дуги.
@@ -192,7 +188,6 @@
   background-size: 128px 128px;
   opacity: min(0.18, calc(0.055 * var(--w, 1) * var(--int)));
   background-image: var(--bg-grain-img);
-  transform: translateZ(0);
 }
 :root:not([data-theme='dark']) .app-bg-grain::before {
   opacity: min(0.24, calc(0.08 * var(--w, 1) * var(--int)));
@@ -247,6 +242,13 @@
   animation-play-state: paused !important;
 }
 
+/* Отключённая анимация фона (по умолчанию) */
+:root[data-bg-anim='off'] .app-bg *,
+:root[data-bg-anim='off'] .app-bg *::before,
+:root[data-bg-anim='off'] .app-bg *::after {
+  animation: none !important;
+}
+
 /* Режимы движения */
 .app-bg.motion-calm { --bg-slow: 2.5; }
 .app-bg.motion-off *,
@@ -278,12 +280,12 @@
   text-align: left;
   background: color-mix(in srgb, var(--surface-2) 55%, transparent);
   box-shadow: inset 0 0 0 1px var(--line);
-  transition: background 0.25s, box-shadow 0.25s, transform 0.35s var(--spring);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 @media (hover: hover) {
   .bg-opt:hover {
     background: color-mix(in srgb, var(--surface-2) 85%, transparent);
-    transform: translateY(-1px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lilac) 45%, var(--line));
   }
 }
 .bg-opt[aria-pressed='true'] {

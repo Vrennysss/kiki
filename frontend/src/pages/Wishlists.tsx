@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { TransitionLink } from '../components/TransitionLink'
+
 import { api, errText } from '../api/client'
 import type { Wishlist } from '../api/types'
 import { AppearanceDialog } from '../components/AppearanceDialog'
@@ -98,7 +99,7 @@ export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, on
   if (preview) return <div className={wrapCls}><div className={cls} style={style}>{body}</div></div>
   return (
     <div className={wrapCls} data-tid={w.id}>
-      <Link to={`/wishlists/${w.id}`} className={cls} style={style}>{body}</Link>
+      <TransitionLink to={`/wishlists/${w.id}`} className={cls} style={style}>{body}</TransitionLink>
       {onEdit && (
         <button type="button" className="tile-edit" onClick={onEdit} aria-label={`Оформить вишлист «${w.name}»`} title="Оформление">
           <IconEdit />

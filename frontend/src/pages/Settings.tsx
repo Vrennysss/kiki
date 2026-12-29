@@ -13,7 +13,7 @@ import { REACTION_CHIPS } from '../kiki/reactions'
 import { kReact } from '../kiki/runtime'
 import { BG_INTENSITIES, BG_STYLES, type BgConfig } from '../lib/background'
 import { useAuth } from '../store/auth'
-import { DOT_MATRIX_OPTIONS, useUi } from '../store/ui'
+import { BG_ANIM_OPTIONS, DOT_MATRIX_OPTIONS, useUi } from '../store/ui'
 
 const MOTION: [KikiMotion, string][] = [
   ['full', 'Живой'],
@@ -45,6 +45,8 @@ export function Settings() {
   const setTheme = useUi((s) => s.setTheme)
   const bg = useUi((s) => s.bg)
   const setBg = useUi((s) => s.setBg)
+  const bgAnim = useUi((s) => s.bgAnim)
+  const setBgAnim = useUi((s) => s.setBgAnim)
   const dotMatrix = useUi((s) => s.dotMatrix)
   const setDotMatrix = useUi((s) => s.setDotMatrix)
   const toast = useUi((s) => s.toast)
@@ -229,15 +231,30 @@ export function Settings() {
                 ))}
               </div>
               {bg.style !== 'none' && (
-                <div className="bg-int-row">
-                  <span>Интенсивность</span>
-                  <Seg
-                    value={bg.intensity}
-                    options={BG_INTENSITIES}
-                    onChange={(intensity) => changeBg({ intensity })}
-                    label="Интенсивность"
-                  />
-                </div>
+                <>
+                  <div className="bg-int-row">
+                    <span>Интенсивность</span>
+                    <Seg
+                      value={bg.intensity}
+                      options={BG_INTENSITIES}
+                      onChange={(intensity) => changeBg({ intensity })}
+                      label="Интенсивность"
+                    />
+                  </div>
+                  <div className="bg-int-row">
+                    <span>Анимация фона</span>
+                    <Seg
+                      value={bgAnim ? 'on' : 'off'}
+                      options={BG_ANIM_OPTIONS}
+                      onChange={(v) => {
+                        const next = v === 'on'
+                        setBgAnim(next)
+                        void savePrefs({ bg_anim: next })
+                      }}
+                      label="Анимация фона"
+                    />
+                  </div>
+                </>
               )}
             </div>
           </div>

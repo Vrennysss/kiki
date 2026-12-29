@@ -2,7 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import type { Note, NoteCounts, NoteView, NotesResponse } from '../api/types'
+import { SPACE_COLORS, type Note, type NoteCounts, type NoteView, type NotesResponse } from '../api/types'
+import { COVER_KEYS } from '../lib/appearance'
 import { kReact } from '../kiki/runtime'
 import { trashDaysLeft, trashDialogHint, trashLeftText } from '../lib/notes'
 import { useAuth } from '../store/auth'
@@ -373,7 +374,9 @@ describe('Notes: архив и корзина', () => {
     const titleInput = dlg.getByRole('textbox', { name: 'Заголовок' })
     expect(titleInput).toHaveValue('Список дел')
     expect(dlg.getByRole('toolbar', { name: 'Оформление текста' })).toBeInTheDocument()
-    expect(dlg.getByText('Цвет')).toBeInTheDocument()
+    const appearFold = dlg.getByText('Оформление').closest('details')
+    expect(appearFold).toBeInTheDocument()
+    expect(appearFold).not.toHaveAttribute('open')
     expect(dlg.getByRole('textbox', { name: 'Новый тег' })).toBeInTheDocument()
     expect(dlg.getByRole('button', { name: 'Убрать тег дом' })).toBeInTheDocument()
     expect(dlg.getByRole('heading', { name: 'Поделиться' })).toBeInTheDocument()
@@ -408,7 +411,8 @@ describe('Notes: архив и корзина', () => {
     dlg = within(screen.getByRole('dialog'))
     expect(dlg.getByRole('textbox', { name: 'Заголовок' })).toBeInTheDocument()
     expect(dlg.getByRole('toolbar', { name: 'Оформление текста' })).toBeInTheDocument()
-    expect(dlg.getByText('Цвет')).toBeInTheDocument()
+    expect(dlg.queryByText('Оформление')).not.toBeInTheDocument()
+    expect(dlg.queryByText('Цвет')).not.toBeInTheDocument()
     expect(dlg.getByRole('button', { name: 'Сохранить' })).toBeInTheDocument()
     expect(dlg.getByRole('button', { name: 'Отмена' })).toBeInTheDocument()
     expect(dlg.queryByRole('button', { name: 'Редактировать' })).not.toBeInTheDocument()
@@ -416,7 +420,7 @@ describe('Notes: архив и корзина', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('показывает космическую обложку на карточке и позволяет выбрать обложку и раскладку в NoteDialog', async () => {
+  it('показывает фоновую космическую обложку, случайно задаёт оформление при создании и прячет выбор в свёрнутый блок при редактировании', async () => {
     const hdrNote = mkNote(10, { title: 'Космоплан', cover_preset: 'aurora', cover_layout: 'hdr' })
     const bgNote = mkNote(11, { title: 'Звёздный дневник', cover_preset: 'comet', cover_layout: 'bg' })
 
@@ -424,49 +428,110 @@ describe('Notes: архив и корзина', () => {
       data: mkResp([hdrNote, bgNote], { active: 2, archive: 0, trash: 0 }),
     }))
     const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
-      data: mkNote(12, { title: 'Новая с обложкой', body: '', cover_preset: 'galaxy', cover_layout: 'bg' }),
+      data: mkNote(12, { title: 'Новая заметка', body: '', cover_preset: 'galaxy', cover_layout: 'bg' }),
+    })
+    const patchSpy = vi.spyOn(api, 'patch').mockResolvedValue({
+      data: mkNote(11, { title: 'Звёздный дневник', cover_preset: 'galaxy', cover_layout: 'bg' }),
     })
 
     render(<Notes />)
     const user = userEvent.setup()
 
+    // Подзаголовка на странице нет
+    expect(screen.queryByText(/Записки для себя и для близких/)).not.toBeInTheDocument()
+
+    // Все карточки с обложкой используют фоновую раскладку has-cvr-bg
     const hdrCard = await screen.findByRole('button', { name: 'Заметка Космоплан' })
-    expect(hdrCard).toHaveClass('has-cvr-hdr')
-    expect(hdrCard.querySelector('.note-cvr-hdr img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml,/)
+    expect(hdrCard).toHaveClass('has-cvr-bg')
+    expect(hdrCard.querySelector('.note-cvr-bg img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml,/)
 
     const bgCard = screen.getByRole('button', { name: 'Заметка Звёздный дневник' })
     expect(bgCard).toHaveClass('has-cvr-bg')
     expect(bgCard.querySelector('.note-cvr-bg img')?.getAttribute('src')).toMatch(/^data:image\/svg\+xml,/)
 
-    // В окне просмотра обложка отображается в выбранной раскладке.
+    // В окне просмотра обложка отображается как фон, а при редактировании оформление свёрнуто
     await user.click(bgCard)
     expect(screen.getByRole('dialog')).toHaveClass('note-paper-dlg', 'has-cvr-bg')
     expect(screen.getByRole('dialog').querySelector('.note-cvr-bg img')).toBeInTheDocument()
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Закрыть' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-    // В новой заметке выбираем космическую обложку и режим «Фон», сохраняем.
-    await user.click(screen.getByRole('button', { name: 'Новая заметка' }))
-    const dlg = within(screen.getByRole('dialog'))
+    let dlg = within(screen.getByRole('dialog'))
+    await user.click(dlg.getByRole('button', { name: 'Редактировать' }))
+    const fold = dlg.getByText('Оформление').closest('details')!
+    expect(fold).not.toHaveAttribute('open')
+    await user.click(dlg.getByText('Оформление'))
+    expect(fold).toHaveAttribute('open')
     expect(dlg.queryByRole('group', { name: 'Расположение обложки' })).not.toBeInTheDocument()
-    expect(dlg.getByRole('button', { name: 'Без обложки' })).toHaveAttribute('aria-pressed', 'true')
-
-    await user.type(dlg.getByRole('textbox', { name: 'Заголовок' }), 'Новая с обложкой')
     await user.click(dlg.getByRole('button', { name: 'Спиральная галактика' }))
-    expect(dlg.getByRole('button', { name: 'Спиральная галактика' })).toHaveAttribute('aria-pressed', 'true')
-    const layoutGroup = dlg.getByRole('group', { name: 'Расположение обложки' })
-    await user.click(within(layoutGroup).getByRole('button', { name: 'Фон' }))
-
     await user.click(dlg.getByRole('button', { name: 'Сохранить' }))
     await waitFor(() =>
-      expect(postSpy).toHaveBeenCalledWith(
-        '/notes/',
+      expect(patchSpy).toHaveBeenCalledWith(
+        '/notes/11/',
         expect.objectContaining({
-          title: 'Новая с обложкой',
           cover_preset: 'galaxy',
           cover_layout: 'bg',
         }),
       ),
     )
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    // При создании новой заметки оформление скрыто, цвет и обложка выбираются случайно
+    await user.click(screen.getByRole('button', { name: 'Новая заметка' }))
+    dlg = within(screen.getByRole('dialog'))
+    expect(dlg.queryByText('Оформление')).not.toBeInTheDocument()
+    expect(dlg.queryByRole('group', { name: 'Космическая обложка' })).not.toBeInTheDocument()
+    await user.type(dlg.getByRole('textbox', { name: 'Заголовок' }), 'Новая с автообложкой')
+    await user.click(dlg.getByRole('button', { name: 'Сохранить' }))
+    await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(1))
+    const [, sentPayload] = postSpy.mock.calls[0] as [string, { color: Note['color']; cover_preset: string; cover_layout: string }]
+    expect(SPACE_COLORS.map((c) => c.id)).toContain(sentPayload.color)
+    expect(COVER_KEYS).toContain(sentPayload.cover_preset)
+    expect(sentPayload.cover_layout).toBe('bg')
+  })
+
+  it('позволяет кликать по чекбоксам в режиме просмотра и сохраняет через PATCH', async () => {
+    const todoNote = mkNote(20, { title: 'Дела', body: '- [ ] Купить хлеб\n- [x] Позвонить маме' })
+    const readonlyNote = mkNote(21, {
+      owner_id: 2,
+      is_owner: false,
+      my_role: 'view',
+      title: 'Чужие дела',
+      body: '- [ ] Нельзя кликать',
+    })
+
+    vi.spyOn(api, 'get').mockImplementation(async () => ({
+      data: mkResp([todoNote, readonlyNote], { active: 2, archive: 0, trash: 0 }),
+    }))
+    const patchSpy = vi.spyOn(api, 'patch').mockResolvedValue({
+      data: { ...todoNote, body: '- [x] Купить хлеб\n- [x] Позвонить маме' },
+    })
+
+    render(<Notes />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Заметка Дела' }))
+    let dlg = within(screen.getByRole('dialog'))
+    const item = dlg.getByText('Купить хлеб')
+    expect(item.closest('li')).not.toHaveClass('done')
+
+    await user.click(item)
+    expect(item.closest('li')).toHaveClass('done')
+    await waitFor(() =>
+      expect(patchSpy).toHaveBeenCalledWith('/notes/20/', {
+        body: '- [x] Купить хлеб\n- [x] Позвонить маме',
+      }),
+    )
+    // Остаёмся в режиме просмотра
+    expect(dlg.getByRole('button', { name: 'Редактировать' })).toBeInTheDocument()
+    await user.click(dlg.getByRole('button', { name: 'Закрыть' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    // В заметке только для чтения чекбокс не переключается
+    patchSpy.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Заметка Чужие дела' }))
+    dlg = within(screen.getByRole('dialog'))
+    const roItem = dlg.getByText('Нельзя кликать')
+    await user.click(roItem)
+    expect(roItem.closest('li')).not.toHaveClass('done')
+    expect(patchSpy).not.toHaveBeenCalled()
   })
 })

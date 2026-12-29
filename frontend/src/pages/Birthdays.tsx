@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { TransitionLink } from '../components/TransitionLink'
+
 import { api, errText } from '../api/client'
 import type { Birthday } from '../api/types'
 import { BirthdayDialog } from '../components/BirthdayDialog'
@@ -49,7 +50,7 @@ export function Birthdays() {
 
   return (
     <section>
-      <Link to="/calendar" className="back"><IconBack />Календарь</Link>
+      <TransitionLink to="/calendar" className="back" restoreScroll><IconBack />Календарь</TransitionLink>
       <div className="whead">
         <div>
           <h1>Дни рождения</h1>

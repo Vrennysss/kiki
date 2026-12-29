@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { TransitionLink } from '../components/TransitionLink'
 import { Mark } from '../components/Mark'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
+import { getPageCache, setPageCache } from '../lib/pageCache'
+import { useViewNav } from '../lib/useViewNav'
 import { api, errText } from '../api/client'
 import type { FileGroup, VaultFile, Zone, ZoneFile } from '../api/types'
 import { AddToZoneDialog } from '../components/AddToZoneDialog'
@@ -19,17 +22,19 @@ import { useZones } from '../store/zones'
 
 export function ZoneDetail() {
   const id = Number(useParams().id)
-  const nav = useNavigate()
+  const nav = useViewNav()
   const me = useAuth((s) => s.user)!
   const toast = useUi((s) => s.toast)
   const upsert = useZones((s) => s.upsert)
   const removeZone = useZones((s) => s.remove)
   const zone = useZones((s) => s.zones.find((z) => z.id === id))
+  const cachedZone = getPageCache<{ files: ZoneFile[]; groups: FileGroup[]; mine: VaultFile[] }>(`zone:${id}`)
   const [missing, setMissing] = useState(false)
-  const [files, setFiles] = useState<ZoneFile[]>([])
-  const [mine, setMine] = useState<VaultFile[]>([])
+  const [files, setFiles] = useState<ZoneFile[]>(() => cachedZone?.files ?? [])
+  const [mine, setMine] = useState<VaultFile[]>(() => cachedZone?.mine ?? [])
+  const [loaded, setLoaded] = useState(() => cachedZone !== undefined)
   const [dialog, setDialog] = useState<'add' | 'invite' | 'edit' | null>(null)
-  const [groups, setGroups] = useState<FileGroup[]>([])
+  const [groups, setGroups] = useState<FileGroup[]>(() => cachedZone?.groups ?? [])
   const [groupDialog, setGroupDialog] = useState<{ group: FileGroup | null } | null>(null)
 
   const load = useCallback(async () => {
@@ -37,10 +42,17 @@ export function ZoneDetail() {
       const { data } = await api.get<Zone>(`/vault/zones/${id}/`)
       upsert(data)
       if (data.my_status === 'ok') {
-        setFiles((await api.get<ZoneFile[]>(`/vault/zones/${id}/files/`)).data)
-        setGroups((await api.get<FileGroup[]>(`/vault/zones/${id}/groups/`)).data)
-        setMine((await api.get<{ files: VaultFile[] }>('/vault/files/')).data.files)
+        const [zf, zg, mf] = await Promise.all([
+          api.get<ZoneFile[]>(`/vault/zones/${id}/files/`),
+          api.get<FileGroup[]>(`/vault/zones/${id}/groups/`),
+          api.get<{ files: VaultFile[] }>('/vault/files/'),
+        ])
+        setPageCache(`zone:${id}`, { files: zf.data, groups: zg.data, mine: mf.data.files })
+        setFiles(zf.data)
+        setGroups(zg.data)
+        setMine(mf.data.files)
       }
+      setLoaded(true)
     } catch {
       setMissing(true)
     }
@@ -114,7 +126,7 @@ export function ZoneDetail() {
   if (zone.my_status === 'pending') {
     return (
       <section>
-        <Link to="/vault" className="back"><IconBack />Хранилище</Link>
+        <TransitionLink to="/vault" className="back" restoreScroll><IconBack />Хранилище</TransitionLink>
         <h1><Mark name={zone.icon} color={zone.color} className="mrk-h" />{zone.name}</h1>
         <div className={`inv tint c-${zone.color}`}>
           <div>
@@ -133,7 +145,7 @@ export function ZoneDetail() {
 
   return (
     <section>
-      <Link to="/vault" className="back"><IconBack />Все зоны</Link>
+      <TransitionLink to="/vault" className="back" restoreScroll><IconBack />Все зоны</TransitionLink>
       <div className="whead">
         <div>
           <h1><Mark name={zone.icon} color={zone.color} className="mrk-h" />{zone.name}</h1>
@@ -183,7 +195,7 @@ export function ZoneDetail() {
           </button>
         )}
       </div>
-      {files.length === 0 && (
+      {loaded && files.length === 0 && (
         <ul className="wl-list vlist">
           <li className="empty">Пока здесь нет файлов. Добавьте свой, и участники смогут его открыть.</li>
         </ul>

@@ -65,6 +65,14 @@ class NoteCrudTests(NotesTestCase):
         res = client.patch(url, {"title": "", "body": "", "tags": []}, format="json")
         self.assertEqual(res.status_code, 400)
 
+    def test_edit_does_not_bump_note_to_top(self):
+        first = self.create(self.anna, title="??????", body="a").data["id"]
+        second = self.create(self.anna, title="??????", body="b").data["id"]
+        self.assertEqual([n["id"] for n in self.listing(self.anna)["notes"]], [second, first])
+        res = self.as_user(self.anna).patch(f"/api/notes/{first}/", {"body": "a-updated"}, format="json")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual([n["id"] for n in self.listing(self.anna)["notes"]], [second, first])
+
     def test_stranger_sees_nothing_until_invited(self):
         note = self.create(self.anna).data
         self.assertEqual(self.client_for(self.stranger).get(f"/api/notes/{note['id']}/").status_code, 404)

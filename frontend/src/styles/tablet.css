@@ -2,11 +2,8 @@
 @media (min-width: 721px) and (max-width: 1366px) and (pointer: coarse),
        (hover: none) and (min-width: 721px) {
   .rail {
-    margin-left: calc(12px + env(safe-area-inset-left));
-    margin-top: calc(12px + env(safe-area-inset-top));
-    margin-bottom: calc(12px + env(safe-area-inset-bottom));
-    height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    padding-inline: 6px;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   .rail a,
@@ -83,10 +80,6 @@
   .rt-x {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-  }
-
-  .rail {
-    background: var(--glass);
   }
 
   dialog,

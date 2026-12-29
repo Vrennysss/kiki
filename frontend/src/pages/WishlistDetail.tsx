@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { TransitionLink } from '../components/TransitionLink'
 import { Mark } from '../components/Mark'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
+import { getPageCache, setPageCache } from '../lib/pageCache'
+import { useViewNav } from '../lib/useViewNav'
 import { api, errText } from '../api/client'
 import type { WishItem, Wishlist } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
@@ -18,13 +21,15 @@ import { useWishlists } from '../store/wishlists'
 
 export function WishlistDetail() {
   const id = Number(useParams().id)
-  const nav = useNavigate()
+  const nav = useViewNav()
   const me = useAuth((s) => s.user)!
   const toast = useUi((s) => s.toast)
   const upsert = useWishlists((s) => s.upsert)
   const removeFromStore = useWishlists((s) => s.remove)
   const wishlist = useWishlists((s) => s.wishlists.find((w) => w.id === id))
-  const [items, setItems] = useState<WishItem[]>([])
+  const cachedItems = getPageCache<WishItem[]>(`wishlist:${id}:items`)
+  const [items, setItems] = useState<WishItem[]>(() => cachedItems ?? [])
+  const [loaded, setLoaded] = useState(() => cachedItems !== undefined)
   const [missing, setMissing] = useState(false)
   const [dialog, setDialog] = useState<'share' | 'edit' | null>(null)
   const [itemDialog, setItemDialog] = useState<{ item: WishItem | null; file: File | null } | null>(null)
@@ -33,7 +38,12 @@ export function WishlistDetail() {
     try {
       const { data } = await api.get<Wishlist>(`/wishlists/${id}/`)
       upsert(data)
-      if (data.my_status === 'ok') setItems((await api.get<WishItem[]>(`/wishlists/${id}/items/`)).data)
+      if (data.my_status === 'ok') {
+        const next = (await api.get<WishItem[]>(`/wishlists/${id}/items/`)).data
+        setPageCache(`wishlist:${id}:items`, next)
+        setItems(next)
+      }
+      setLoaded(true)
     } catch {
       setMissing(true)
     }
@@ -131,7 +141,7 @@ export function WishlistDetail() {
   if (wishlist.my_status === 'pending') {
     return (
       <section>
-        <Link to="/wishlists" className="back"><IconBack />Все вишлисты</Link>
+        <TransitionLink to="/wishlists" className="back" restoreScroll><IconBack />Все вишлисты</TransitionLink>
         <h1><Mark name={wishlist.icon} color={wishlist.color} className="mrk-h" />{wishlist.name}</h1>
         <div className={`inv tint c-${wishlist.color}`}>
           <div>
@@ -154,7 +164,7 @@ export function WishlistDetail() {
 
   return (
     <section>
-      <Link to="/wishlists" className="back"><IconBack />Все вишлисты</Link>
+      <TransitionLink to="/wishlists" className="back" restoreScroll><IconBack />Все вишлисты</TransitionLink>
       <div className="whead">
         <div>
           <h1><Mark name={wishlist.icon} color={wishlist.color} className="mrk-h" />{wishlist.name}</h1>
@@ -202,7 +212,7 @@ export function WishlistDetail() {
       )}
 
       <ul className="wl-list">
-        {active.length === 0 && givenItems.length === 0 && <li className="empty">{isOwner ? 'Желаний пока нет. Добавьте первое или вставьте картинку через Ctrl+V.' : 'Автор пока ничего не добавил.'}</li>}
+        {loaded && active.length === 0 && givenItems.length === 0 && <li className="empty">{isOwner ? 'Желаний пока нет. Добавьте первое или вставьте картинку через Ctrl+V.' : 'Автор пока ничего не добавил.'}</li>}
         {active.map((it, i) => {
           const r = it.reserved
           const takenByOther = !isOwner && !!r && !r.by_me
