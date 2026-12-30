@@ -105,7 +105,26 @@ dialog.note-paper-dlg {
   }
 }
 .paper h2 { font-size: 17px; line-height: 1.25; margin-bottom: 6px; padding-right: 18px; overflow-wrap: anywhere; }
-.paper .pbody { overflow-wrap: anywhere; font-size: 15px; line-height: 1.45; max-height: 13.2em; overflow: hidden; }
+.paper .pbody {
+  position: relative;
+  --pbody-lh: 1.5em;
+  --pbody-lines: 5;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.5;
+  max-height: calc(var(--pbody-lh) * var(--pbody-lines));
+  overflow: hidden;
+}
+.paper .pbody::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--pbody-lh) * var(--pbody-lines) - 1.35em);
+  height: 1.35em;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.94) 100%);
+}
 .paper .chips { margin-top: 10px; }
 .paper .chip {
   background: color-mix(in srgb, var(--c, var(--lilac)) 42%, transparent);
@@ -163,6 +182,9 @@ dialog.note-paper-dlg {
 }
 :root[data-theme='dark'] .paper h2 { color: #ffffff; }
 :root[data-theme='dark'] .paper .pbody { color: rgba(242, 239, 251, 0.88); }
+:root[data-theme='dark'] .paper .pbody::after {
+  background: linear-gradient(180deg, rgba(9, 8, 16, 0) 0%, rgba(9, 8, 16, 0.94) 100%);
+}
 :root[data-theme='dark'] .paper .chip {
   background: color-mix(in srgb, var(--c, var(--lilac)) 12%, transparent);
   color: var(--c, var(--lilac));
@@ -205,7 +227,7 @@ dialog.note-paper-dlg {
   .paper::before { left: 10px; right: 10px; }
   .paper::after { top: 10px; right: 10px; width: 6px; height: 6px; }
   .paper h2 { font-size: 14.5px; margin-bottom: 4px; padding-right: 14px; }
-  .paper .pbody { font-size: 13px; line-height: 1.35; max-height: 11em; }
+  .paper .pbody { font-size: 13px; --pbody-lh: 1.45em; --pbody-lines: 4; line-height: 1.45; max-height: calc(var(--pbody-lh) * var(--pbody-lines)); }
   .paper .chips { margin-top: 8px; gap: 4px; }
   .paper .chip { font-size: 11px; padding: 2px 7px; }
   .pfoot { margin-top: 8px; padding-top: 8px; font-size: 11px; gap: 6px; }

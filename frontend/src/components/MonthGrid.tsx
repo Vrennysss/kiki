@@ -4,6 +4,7 @@ import { monthWeeks, sameDay, sameMonth, type DayItem, type SpanMark } from '../
 import { birthdayTitle, type BirthdayHit } from '../lib/birthdays'
 import { useState } from 'react'
 import { BirthdayTip } from './BirthdayTip'
+import { CalendarItemTip } from './CalendarItemTip'
 import { IconGift, IconPlus } from './Icons'
 import { Mark } from './Mark'
 
@@ -30,10 +31,16 @@ interface Props {
 export function MonthGrid({ anchor, today, items, spans, onOpenDay, onCreate, onOpenItem, onOpenSpan, compact, selected, onSelect }: Props) {
   const weeks = monthWeeks(anchor)
   const [tip, setTip] = useState<{ hit: BirthdayHit; rect: DOMRect; days: number } | null>(null)
+  const [itemTip, setItemTip] = useState<{ item: DayItem; day: Date; rect: DOMRect } | null>(null)
   const showTip = (it: DayItem, day: Date, el: HTMLElement) => {
     if (!it.hit) return
+    setItemTip(null)
     const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate())
     setTip({ hit: it.hit, rect: el.getBoundingClientRect(), days: Math.round((day.getTime() - t0.getTime()) / 86_400_000) })
+  }
+  const showItemTip = (item: DayItem, day: Date, el: HTMLElement) => {
+    setTip(null)
+    setItemTip({ item, day, rect: el.getBoundingClientRect() })
   }
   return (
     <div className={`month${compact ? ' compact' : ''}`}>
@@ -99,8 +106,11 @@ export function MonthGrid({ anchor, today, items, spans, onOpenDay, onCreate, on
                 <button
                   key={it.key}
                   className={`mi tint c-${it.color} ${it.kind}${it.done ? ' done' : ''}${it.jubilee ? ' jubilee' : ''}`}
-                  title={it.hit ? birthdayTitle(it.hit) : it.kind === 'list' ? `Список «${it.label}»` : it.kind === 'task' ? `Задача: ${it.label}` : it.label}
-                  onClick={(e) => (e.stopPropagation(), onOpenItem(it))}
+                  onMouseEnter={(e) => showItemTip(it, day, e.currentTarget)}
+                  onFocus={(e) => showItemTip(it, day, e.currentTarget)}
+                  onMouseLeave={() => setItemTip(null)}
+                  onBlur={() => setItemTip(null)}
+                  onClick={(e) => (e.stopPropagation(), setItemTip(null), onOpenItem(it))}
                 >
                   {it.kind === 'birthday' ? <span className="bd-ico"><IconGift /></span> : <Mark name={it.icon} />}
                   {it.time && <span className="t">{it.time}</span>}
@@ -117,6 +127,7 @@ export function MonthGrid({ anchor, today, items, spans, onOpenDay, onCreate, on
         })}
       </div>
       {tip && <BirthdayTip hit={tip.hit} anchor={tip.rect} days={tip.days} />}
+      {itemTip && <CalendarItemTip item={itemTip.item} day={itemTip.day} anchor={itemTip.rect} />}
     </div>
   )
 }

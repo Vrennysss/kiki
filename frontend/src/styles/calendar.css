@@ -308,9 +308,9 @@
 }
 .msp { position: absolute; inset: 3px 0; pointer-events: none; --hatch: color-mix(in srgb, var(--c) 24%, transparent); --hatch-b: color-mix(in srgb, var(--c) 38%, transparent); background-color: color-mix(in srgb, var(--c) 7%, transparent); box-shadow: inset 0 1px 0 var(--hatch-b), inset 0 -1px 0 var(--hatch-b); }
 :root[data-theme='dark'] .msp { --hatch: color-mix(in srgb, var(--c) 18%, transparent); --hatch-b: color-mix(in srgb, var(--c) 28%, transparent); background-color: color-mix(in srgb, var(--c) 5%, transparent); }
-.msp.st { border-top-left-radius: 10px; border-bottom-left-radius: 10px; box-shadow: inset 0 1px 0 var(--hatch-b), inset 0 -1px 0 var(--hatch-b), inset 1px 0 0 var(--hatch-b); }
-.msp.en { border-top-right-radius: 10px; border-bottom-right-radius: 10px; box-shadow: inset 0 1px 0 var(--hatch-b), inset 0 -1px 0 var(--hatch-b), inset -1px 0 0 var(--hatch-b); }
-.msp.st.en { box-shadow: inset 0 0 0 1px var(--hatch-b); }
+.msp.st { padding: 0; border-radius: 10px 0 0 10px; box-shadow: inset 0 1px 0 var(--hatch-b), inset 0 -1px 0 var(--hatch-b), inset 1px 0 0 var(--hatch-b); }
+.msp.en { border-radius: 0 10px 10px 0; box-shadow: inset 0 1px 0 var(--hatch-b), inset 0 -1px 0 var(--hatch-b), inset -1px 0 0 var(--hatch-b); }
+.msp.st.en { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hatch-b); }
 /* Один рисунок на всю сетку: каждая клетка показывает свой кусок, поэтому штрихи идут без разрывов. */
 .msp { background-size: 700% calc(var(--rows, 5) * 100%); background-position: calc(var(--col, 0) / 6 * 100%) calc(var(--row, 0) / (var(--rows, 5) - 1) * 100%); }
 .msp.l0 { background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 12px); }
@@ -545,8 +545,8 @@
 
 /* значки дней рождения рядом с числом в клетке месяца */
 .mbds { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; margin-left: 4px; }
-.mbd { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #c2417a; background: color-mix(in srgb, var(--rose, #f4a6c0) 45%, var(--surface)); transition: box-shadow 0.2s; }
-.mbd svg { width: 12px; height: 12px; }
+.mbd { position: relative; display: inline-flex; align-items: center; justify-content: center; padding: 0; line-height: 0; width: 20px; height: 20px; border-radius: 50%; color: #c2417a; background: color-mix(in srgb, var(--rose, #f4a6c0) 45%, var(--surface)); transition: box-shadow 0.2s; }
+.mbd svg { width: 12px; height: 12px; display: block; flex-shrink: 0; }
 @media (hover: hover) { .mbd:hover { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rose, #f4a6c0) 75%, #c2417a); } }
 :root[data-theme='dark'] .mbd { color: #ffb3d1; background: color-mix(in srgb, var(--rose, #f4a6c0) 28%, transparent); }
 .mbd.jubilee { color: #5a3b00; background: linear-gradient(135deg, #fff0bd, #ffd6ea); box-shadow: 0 0 0 1.5px #e3b13a, 0 0 8px rgba(240, 190, 70, 0.7); }
@@ -567,3 +567,39 @@
 .bd-tip.jubilee { box-shadow: 0 10px 30px rgba(240, 190, 70, 0.4), inset 0 0 0 2px #e3b13a; }
 @keyframes bd-tip-in { from { opacity: 0; scale: 0.92; } to { opacity: 1; scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .bd-tip { animation: none; } }
+
+/* всплывающая подсказка для события/задачи/списка в месячной сетке */
+.ci-tip {
+  position: fixed; z-index: 120; display: grid; gap: 4px;
+  width: max-content; min-width: 170px; max-width: 300px;
+  padding: 10px 13px; border-radius: 14px;
+  transform: translate(-50%, -100%);
+  background: var(--surface); color: var(--ink);
+  box-shadow: 0 10px 28px rgba(30, 22, 54, 0.2), inset 0 0 0 1.5px color-mix(in srgb, var(--c, var(--lilac)) 55%, transparent);
+  pointer-events: none;
+  animation: bd-tip-in 0.16s var(--spring, ease-out);
+}
+:root[data-theme='dark'] .ci-tip {
+  background: #12111e; color: #f4f1ff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px color-mix(in srgb, var(--c, var(--lilac)) 58%, transparent);
+}
+.ci-tip.below { transform: translate(-50%, 0); }
+.ci-tip::after {
+  content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); bottom: -6px;
+  width: 11px; height: 11px; background: var(--surface);
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 2px 2px 4px rgba(30, 22, 54, 0.1);
+}
+:root[data-theme='dark'] .ci-tip::after { background: #12111e; box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.35); }
+.ci-tip.below::after { bottom: auto; top: -6px; box-shadow: -2px -2px 4px rgba(30, 22, 54, 0.08); }
+.ci-tip-head { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.ci-tip-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c, var(--lilac)); }
+.ci-tip-kind { font-weight: 600; letter-spacing: 0.01em; }
+.ci-tip-done {
+  margin-left: auto; padding: 1px 7px; border-radius: 8px; font-size: 11px; font-weight: 600;
+  background: color-mix(in srgb, var(--mint, #5cd6b0) 26%, transparent); color: var(--ink);
+}
+.ci-tip-title { font-size: 13.5px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere; }
+.ci-tip.done .ci-tip-title { text-decoration: line-through; opacity: 0.72; }
+.ci-tip-meta { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .ci-tip { animation: none; } }

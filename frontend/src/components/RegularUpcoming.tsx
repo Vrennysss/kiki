@@ -345,8 +345,11 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
 
 /** Блок главного экрана («Сегодня»): ближайшие повторы (кроме сегодняшних) в стиле космического таймлайна. */
 export function RegularSoon({ today: day }: { today?: string } = {}) {
-  const { list, hits, today } = useRegular(7, 12, day)
-  const soon = hits.filter((h) => h.date !== today).slice(0, 5)
+  const { list, repeating, today } = useRegular(1, Infinity, day)
+  const soon = useMemo(
+    () => nextRegular(repeating, today, 10).filter((h) => h.date !== today).slice(0, 5),
+    [repeating, today],
+  )
   if (!list || soon.length === 0) return null
 
   return (

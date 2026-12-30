@@ -250,6 +250,7 @@ h2 { font: var(--disp-w) 16.5px / 1.24 var(--display); letter-spacing: 0.01em; }
 }
 .rail-dm {
   position: absolute; top: 0; left: 0; right: 0; height: 168px; pointer-events: none; z-index: 1;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
   background-image: radial-gradient(circle at center, color-mix(in srgb, var(--bg-o1, var(--lilac)) 24%, transparent) 0 1px, transparent 1.45px);
   background-size: 4px 4px;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);

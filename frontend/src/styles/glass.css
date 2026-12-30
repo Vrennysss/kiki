@@ -131,8 +131,9 @@ body { overflow-x: clip; }
   .mdots .dot { width: 7px; height: 7px; }
   .mdots b { font-size: 10px; line-height: 1; color: var(--ink-2); }
   .month .msp { inset: 4px 0 4px; }
-  .month .msp.st { border-top-left-radius: 12px; border-bottom-left-radius: 12px; }
-  .month .msp.en { border-top-right-radius: 12px; border-bottom-right-radius: 12px; }
+  .month .msp.st { padding: 0; border-radius: 12px 0 0 12px; }
+  .month .msp.en { border-radius: 0 12px 12px 0; }
+  .month .msp.st.en { border-radius: 12px; }
 
   .agenda { margin-top: 12px; padding: 16px 14px 14px; }
   .ag-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

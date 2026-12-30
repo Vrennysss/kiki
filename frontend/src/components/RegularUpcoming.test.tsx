@@ -198,8 +198,37 @@ describe('RegularSoon', () => {
     expect(first.querySelector('.orb-chip-until')!.getAttribute('title')).toMatch(/^Завтра, /)
   })
 
+  it('показывает до 5 ближайших будущих задач даже если они дальше 7 дней', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: [
+        every(1, 'Сегодняшняя', 40, 0),
+        every(2, 'Через 10 дней', 30, 10),
+        every(3, 'Через 15 дней', 30, 15),
+        every(4, 'Через 20 дней', 30, 20),
+        every(5, 'Через 25 дней', 30, 25),
+        every(6, 'Через 30 дней', 30, 30),
+        every(7, 'Через 35 дней', 30, 35),
+      ],
+    })
+    render(<MemoryRouter><RegularSoon /></MemoryRouter>)
+    expect(await screen.findByText('Ближайшие регулярные')).toBeInTheDocument()
+    const soonNodes = nodes()
+    expect(soonNodes).toHaveLength(5)
+    expect(soonNodes.map((n) => n.querySelector('.orb-node-title')!.textContent)).toEqual([
+      'Через 10 дней',
+      'Через 15 дней',
+      'Через 20 дней',
+      'Через 25 дней',
+      'Через 30 дней',
+    ])
+  })
+
   it('возвращает null, если нет ближайших будущих задач или нет регулярного списка', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ data: [every(1, 'Только сегодня', 30, 0)] })
+    const onlyToday: Task = {
+      ...every(1, 'Только сегодня', 30, 0),
+      repeat: { type: 'interval', days: [], every: 30, until: isoLocal() },
+    }
+    vi.spyOn(api, 'get').mockResolvedValue({ data: [onlyToday] })
     const { container } = render(<MemoryRouter><RegularSoon /></MemoryRouter>)
     await act(async () => { await Promise.resolve() })
     expect(container.firstChild).toBeNull()

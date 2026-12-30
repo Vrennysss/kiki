@@ -509,17 +509,56 @@
   border-radius: 50%;
   background: var(--c);
 }
-.today-page .mcal .d.today {
-  background: var(--lilac);
-  color: #2b2542;
-  font-weight: 600;
-  border-radius: 14px 11px 14px 11px;
+.today-page .mcal .d.today,
+.today-page .mcal .d.today.span {
+  --td-acc: var(--bg-k1l, var(--bg-o1, #6846d4));
+  background: color-mix(in srgb, var(--td-acc) 14%, rgba(255, 255, 255, 0.88));
+  color: color-mix(in srgb, var(--td-acc) 82%, #1d1734);
+  font-weight: 700;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--td-acc) 72%, transparent);
+  box-shadow:
+    inset 0 0 10px -2px color-mix(in srgb, var(--td-acc) 26%, transparent),
+    0 2px 8px -4px color-mix(in srgb, var(--td-acc) 32%, transparent);
 }
-:root[data-theme='dark'] .today-page .mcal .d.today {
-  box-shadow: 0 0 18px -4px var(--lilac);
+.today-page .mcal .d.today::after {
+  content: '✦';
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 7.5px;
+  line-height: 1;
+  color: var(--td-acc);
+  pointer-events: none;
+}
+:root[data-theme='dark'] .today-page .mcal .d.today,
+:root[data-theme='dark'] .today-page .mcal .d.today.span {
+  --td-acc: var(--bg-o1, var(--bg-k1, var(--lilac)));
+  background: color-mix(in srgb, var(--td-acc) 16%, rgba(12, 11, 20, 0.78));
+  color: #ffffff;
+  border-color: color-mix(in srgb, var(--td-acc) 78%, transparent);
+  box-shadow:
+    inset 0 0 12px -3px color-mix(in srgb, var(--td-acc) 42%, transparent),
+    0 0 12px -4px color-mix(in srgb, var(--td-acc) 55%, transparent);
+}
+:root[data-theme='dark'] .today-page .mcal .d.today::after {
+  color: var(--td-acc);
+  text-shadow: 0 0 6px var(--td-acc);
+}
+@media (hover: hover) {
+  .today-page .mcal .d.today:hover {
+    background: color-mix(in srgb, var(--td-acc) 22%, rgba(255, 255, 255, 0.92));
+  }
+  :root[data-theme='dark'] .today-page .mcal .d.today:hover {
+    background: color-mix(in srgb, var(--td-acc) 24%, rgba(12, 11, 20, 0.84));
+  }
 }
 .today-page .mcal .d.today i {
-  background: #2b2542;
+  background: var(--td-acc);
+}
+:root[data-theme='dark'] .today-page .mcal .d.today i {
+  background: var(--td-acc);
+  box-shadow: 0 0 6px var(--td-acc);
 }
 .today-page .mcal .d.span {
   background: color-mix(in srgb, var(--sc, var(--sky)) 26%, transparent);
@@ -589,10 +628,7 @@
 .today-page .mcal .d.span.st.en {
   border-radius: 12px;
 }
-.today-page .mcal .d.today.span {
-  background: var(--lilac);
-  border-radius: 14px 11px 14px 11px;
-}
+
 
 .today-page .ag-l {
   display: grid;
@@ -759,7 +795,10 @@
 }
 .today-page .duo .paper .pbody {
   font-size: 14px;
-  max-height: 6.4em;
+  --pbody-lh: 1.5em;
+  --pbody-lines: 3;
+  line-height: 1.5;
+  max-height: calc(var(--pbody-lh) * var(--pbody-lines));
 }
 .today-page .duo .paper .chips {
   margin-top: auto;
