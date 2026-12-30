@@ -249,43 +249,142 @@
   box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
 }
 
-/* Фоном (bg): читаемая стеклянная подложка поверх мягкого градиента */
-.cv-bg { min-height: 230px; }
-.cv-bg .cvr-bg { position: absolute; inset: 0; z-index: -2; }
+/* Фоном (bg): текст прямо поверх фонового созвездия (как .paper.has-cvr-bg в Заметках); .pane сохранён для вишлистов */
+.cv-bg:has(.pane) { min-height: 230px; }
+.cv-bg .cvr-bg { position: absolute; inset: 0; z-index: 0; }
+.cv-bg > :not(.cvr-bg):not(.scrim) { position: relative; z-index: 2; }
 .cv-bg .scrim {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   background: linear-gradient(180deg, rgba(245, 242, 252, 0.14) 0%, rgba(25, 20, 48, 0.42) 100%);
   pointer-events: none;
 }
-:root[data-theme='dark'] .cv-bg .scrim {
-  background: linear-gradient(180deg, rgba(8, 7, 15, 0.22) 0%, rgba(8, 7, 15, 0.62) 100%);
-}
-:root[data-theme='dark'] .cv-bg .cvr img { filter: brightness(0.84) saturate(0.96); }
-/* Dot-Matrix: LED-?????????? ?????? ??????? ??????? (?????? bg; hdr ? mark ?? ?????????????) */
-:root[data-dm='low'] .cv-bg .cvr-bg::after,
-:root[data-dm='high'] .cv-bg .cvr-bg::after {
+
+.cv-bg .cvr-bg img { opacity: 0.78; }
+.cv-bg .cvr-bg::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.42) 1.55px);
-  background-size: 4px 4px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7) 0%,
+    color-mix(in srgb, var(--c, var(--lilac)) 18%, rgba(255, 255, 255, 0.84)) 46%,
+    rgba(255, 255, 255, 0.93) 100%
+  );
+}
+:root[data-theme='dark'] .cv-bg .cvr-bg img { opacity: 0.92; filter: brightness(0.88) saturate(0.98); }
+:root[data-theme='dark'] .cv-bg .cvr-bg::after {
+  background: linear-gradient(
+    180deg,
+    rgba(7, 6, 15, 0.44) 0%,
+    rgba(7, 6, 15, 0.7) 48%,
+    rgba(6, 5, 14, 0.88) 100%
+  );
+}
+:root[data-theme='dark'] .cv-bg .scrim {
+  background: linear-gradient(180deg, rgba(8, 7, 15, 0.22) 0%, rgba(8, 7, 15, 0.62) 100%);
+}
+
+/* Dot-Matrix 4×4px поверх защитного градиента фоновой обложки */
+:root[data-dm='low'] .cv-bg .cvr-bg::after {
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.42) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.7) 0%,
+      color-mix(in srgb, var(--c, var(--lilac)) 18%, rgba(255, 255, 255, 0.84)) 46%,
+      rgba(255, 255, 255, 0.93) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
 }
 :root[data-dm='high'] .cv-bg .cvr-bg::after {
-  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.72) 1.55px);
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(248, 245, 255, 0.72) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.7) 0%,
+      color-mix(in srgb, var(--c, var(--lilac)) 18%, rgba(255, 255, 255, 0.84)) 46%,
+      rgba(255, 255, 255, 0.93) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
 }
 :root[data-theme='dark'][data-dm='low'] .cv-bg .cvr-bg::after {
-  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.44) 1.55px);
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.44) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(7, 6, 15, 0.44) 0%,
+      rgba(7, 6, 15, 0.7) 48%,
+      rgba(6, 5, 14, 0.88) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
 }
 :root[data-theme='dark'][data-dm='high'] .cv-bg .cvr-bg::after {
-  background-image: radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.76) 1.55px);
+  background-image:
+    radial-gradient(circle at center, transparent 0 1.25px, rgba(4, 3, 10, 0.76) 1.55px),
+    linear-gradient(
+      180deg,
+      rgba(7, 6, 15, 0.44) 0%,
+      rgba(7, 6, 15, 0.7) 48%,
+      rgba(6, 5, 14, 0.88) 100%
+    );
+  background-size: 4px 4px, 100% 100%;
 }
 :root[data-dm='high'] .cv-bg .cvr-bg img {
   image-rendering: pixelated;
 }
 
+/* Контраст текста, чипов, прогресс-точек и аватарок поверх фонового созвездия */
+.tile.cv-bg h2 { text-shadow: 0 1px 10px rgba(255, 255, 255, 0.75); }
+.tile.cv-bg small { color: #463f63; opacity: 1; }
+.tile.cv-bg .chip {
+  background: color-mix(in srgb, var(--c, var(--lilac)) 42%, rgba(255, 255, 255, 0.82));
+  border-color: rgba(43, 37, 66, 0.12);
+  color: #2b2542;
+}
+.tile.cv-bg .pebbles i {
+  border-color: rgba(43, 37, 66, 0.36);
+  background: rgba(255, 255, 255, 0.55);
+}
+.tile.cv-bg .pebbles i.d {
+  background: color-mix(in srgb, var(--c) 38%, #2b2542);
+  border-color: color-mix(in srgb, var(--c) 38%, #2b2542);
+}
+.tile.cv-bg .stack .av {
+  border-color: #ffffff;
+  box-shadow: 0 1px 6px rgba(43, 37, 66, 0.22);
+}
+
+:root[data-theme='dark'] .tile.cv-bg h2 {
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgba(4, 3, 12, 0.78);
+}
+:root[data-theme='dark'] .tile.cv-bg small {
+  color: rgba(242, 239, 251, 0.86);
+  text-shadow: 0 1px 8px rgba(4, 3, 12, 0.65);
+}
+:root[data-theme='dark'] .tile.cv-bg .chip {
+  background: rgba(14, 12, 26, 0.72);
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 34%, transparent);
+  color: #f4f1fc;
+}
+:root[data-theme='dark'] .tile.cv-bg .pebbles i {
+  border-color: color-mix(in srgb, var(--c) 58%, rgba(255, 255, 255, 0.3));
+  background: rgba(8, 7, 16, 0.55);
+}
+:root[data-theme='dark'] .tile.cv-bg .pebbles i.d {
+  background: var(--c);
+  border-color: var(--c);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 65%, transparent);
+}
+:root[data-theme='dark'] .tile.cv-bg .stack .av {
+  border-color: #0b0a14;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+}
+
+/* Подложка .pane оставлена для вишлистов */
 .cv-bg .pane {
   margin: auto -8px -8px;
   padding: 14px 16px;
@@ -294,13 +393,13 @@
   border: 1px solid color-mix(in srgb, var(--c) 38%, rgba(43, 37, 66, 0.12));
   color: #2b2542;
 }
-.cv-bg .pane small { color: #5b5476; }
+.cv-bg .pane small { color: #5b5476; text-shadow: none; }
 .cv-bg .pane .chip {
   background: color-mix(in srgb, var(--c) 36%, rgba(255, 255, 255, 0.85));
   border-color: rgba(43, 37, 66, 0.08);
   color: #2b2542;
 }
-.cv-bg .pane h2 { padding-right: 0; }
+.cv-bg .pane h2 { padding-right: 0; text-shadow: none; }
 
 :root[data-theme='dark'] .cv-bg .pane {
   background: rgba(12, 10, 22, 0.88);
@@ -308,7 +407,7 @@
   color: #f2effb;
   --tint-ink: var(--c);
 }
-:root[data-theme='dark'] .cv-bg .pane small { color: rgba(242, 239, 251, 0.78); }
+:root[data-theme='dark'] .cv-bg .pane small { color: rgba(242, 239, 251, 0.78); text-shadow: none; }
 :root[data-theme='dark'] .cv-bg .pane .chip {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.14);
@@ -320,12 +419,13 @@
 .cv-bg .pane .av { border-color: var(--surface); }
 
 .cv-bg + .tile-edit, .cv-hdr + .tile-edit {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(43, 37, 66, 0.14);
   color: #2b2542;
 }
 :root[data-theme='dark'] .tw > .cv + .tile-edit {
-  background: rgba(14, 13, 24, 0.84);
-  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(14, 13, 24, 0.88);
+  border-color: color-mix(in srgb, var(--c, var(--lilac)) 34%, rgba(255, 255, 255, 0.2));
   color: #f2effb;
 }
 

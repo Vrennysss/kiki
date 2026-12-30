@@ -10,7 +10,7 @@ const cover = (layout: Cover['layout']): Cover => ({ kind: 'preset', preset: 'se
 const show = (l: Partial<TaskList>, props = {}) => render(<MemoryRouter><ListTile list={{ ...base, ...l }} {...props} /></MemoryRouter>)
 
 describe('плитка списка', () => {
-  it('без узора и обложки это обычная плитка со ссылкой и текстом', () => {
+  it('без обложки это обычная плитка со ссылкой и текстом', () => {
     const { container } = show({})
     const tile = container.querySelector('.tile')!
     expect(tile.tagName).toBe('A')
@@ -21,27 +21,27 @@ describe('плитка списка', () => {
     expect(screen.getByText('Общий')).toBeInTheDocument()
   })
 
-  it('узор подключается маской и силой', () => {
+  it('старый узор в базе игнорируется (плитка всегда nopat)', () => {
     const { container } = show({ pattern: 'waves', pattern_level: 1.6 })
     const tile = container.querySelector('.tile') as HTMLElement
-    expect(tile.classList.contains('nopat')).toBe(false)
-    expect(tile.style.getPropertyValue('--pi')).toBe('1.6')
-    expect(tile.style.getPropertyValue('--pat')).toContain('data:image/svg+xml')
+    expect(tile.classList.contains('nopat')).toBe(true)
+    expect(tile.style.getPropertyValue('--pat')).toBe('')
   })
 
-  it.each(['hdr', 'mark', 'bg'] as const)('обложка в раскладке «%s»', (layout) => {
+  it.each(['hdr', 'mark', 'bg'] as const)('обложка с любой раскладкой «%s» рендерится фоном cv-bg без .pane', (layout) => {
     const { container } = show({ cover: cover(layout) })
-    expect(container.querySelector(`.tile.cv.cv-${layout}`)).not.toBeNull()
-    const img = container.querySelector('.cvr img') as HTMLImageElement
+    expect(container.querySelector('.tile.cv.cv-bg')).not.toBeNull()
+    const img = container.querySelector('.cvr-bg img') as HTMLImageElement
+    expect(img).not.toBeNull()
     expect(img.style.objectPosition).toBe('20% 70%')
     expect(img.style.transform).toBe('scale(1.5)')
-    // в «Фоне» текст лежит на стеклянной подложке, а не на самой картинке
-    expect(!!container.querySelector('.pane h2')).toBe(layout === 'bg')
+    expect(container.querySelector('.pane')).toBeNull()
+    expect(container.querySelector('.scrim')).toBeNull()
   })
 
   it('своя обложка берётся по адресу с сервера', () => {
     const { container } = show({ cover: { ...cover('hdr'), kind: 'upload', preset: '', url: '/api/lists/5/cover/?v=3' } })
-    expect(container.querySelector('.cvr img')!.getAttribute('src')).toBe('/api/lists/5/cover/?v=3')
+    expect(container.querySelector('.cvr-bg img')!.getAttribute('src')).toBe('/api/lists/5/cover/?v=3')
   })
 
   it('размер плитки попадает в класс обёртки', () => {

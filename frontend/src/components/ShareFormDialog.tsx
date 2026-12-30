@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errText } from '../api/client'
 import { SPACE_COLORS, type ListMember, type ListRole, type Person, type SpaceColor } from '../api/types'
+import { TASK_COVER_KEYS } from '../lib/appearance'
 import { useAuth } from '../store/auth'
 import { usePeople } from '../store/people'
 import { Dialog } from './Dialog'
@@ -8,6 +9,8 @@ import { MarkPicker } from './Mark'
 import { Seg, SpaceColors } from './controls'
 
 type Mode = 'create' | 'edit' | 'invite'
+
+const pickRandom = <T,>(arr: readonly T[]): T => arr[Math.floor(Math.random() * arr.length)]
 
 /** Всё, что общее у списка и календаря: название, цвет, участники. */
 export interface Shared {
@@ -40,8 +43,10 @@ interface Props<T extends Shared> {
 export function ShareFormDialog<T extends Shared>({ open, onClose, mode, resource, item: list, onSaved, onDone }: Props<T>) {
   const me = useAuth((s) => s.user)!
   const L = LABELS[resource]
+  const isNewList = resource === 'lists' && mode === 'create'
   const [name, setName] = useState('')
   const [color, setColor] = useState<SpaceColor>('lilac')
+  const [coverPreset, setCoverPreset] = useState('')
   const [icon, setIcon] = useState('')
   const [candidates, setCandidates] = useState<Person[]>([])
   const [picked, setPicked] = useState<number[]>([])
@@ -52,7 +57,8 @@ export function ShareFormDialog<T extends Shared>({ open, onClose, mode, resourc
   useEffect(() => {
     if (!open) return
     setName(mode === 'edit' && list ? list.name : '')
-    setColor(list?.color ?? 'lilac')
+    setColor(isNewList ? pickRandom(SPACE_COLORS).id : (list?.color ?? 'lilac'))
+    setCoverPreset(isNewList ? pickRandom(TASK_COVER_KEYS) : '')
     setIcon(list?.icon ?? '')
     setPicked([])
     setRole('edit')
@@ -67,7 +73,7 @@ export function ShareFormDialog<T extends Shared>({ open, onClose, mode, resourc
         })
         .catch(() => setCandidates([]))
     }
-  }, [open, mode, list, me.id])
+  }, [open, mode, list, me.id, isNewList])
 
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
 
@@ -80,7 +86,11 @@ export function ShareFormDialog<T extends Shared>({ open, onClose, mode, resourc
     try {
       let result: T
       if (mode === 'create') {
-        const body = { name: name.trim(), color, icon, invite_user_ids: picked, role }
+        const body: Record<string, unknown> = { name: name.trim(), color, icon, invite_user_ids: picked, role }
+        if (isNewList && coverPreset) {
+          body.cover_preset = coverPreset
+          body.cover_layout = 'bg'
+        }
         result = (await api.post<T>(`/${resource}/`, body)).data
       } else if (mode === 'edit') {
         result = (await api.patch<T>(`/${resource}/${list!.id}/`, { name: name.trim(), color, icon })).data
@@ -116,12 +126,14 @@ export function ShareFormDialog<T extends Shared>({ open, onClose, mode, resourc
               Название
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder={L.placeholder} maxLength={80} autoFocus />
             </label>
-            <div className="fld">
-              Цвет
-              <div style={{ marginTop: 8 }}>
-                <SpaceColors value={color} onChange={setColor} colors={SPACE_COLORS} />
+            {!isNewList && (
+              <div className="fld">
+                Цвет
+                <div style={{ marginTop: 8 }}>
+                  <SpaceColors value={color} onChange={setColor} colors={SPACE_COLORS} />
+                </div>
               </div>
-            </div>
+            )}
             <div className="fld">
               Значок
               <div style={{ marginTop: 8 }}>

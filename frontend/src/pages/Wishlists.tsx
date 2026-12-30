@@ -10,7 +10,7 @@ import { MemberAvatar } from '../components/Person'
 import { WishlistFormDialog } from '../components/WishlistFormDialog'
 import { SHAPES } from '../components/WishRow'
 import { kDenied, kReact } from '../kiki/runtime'
-import { coverSrc, patternVars } from '../lib/appearance'
+import { COVER_KEYS, coverSrc, patternVars } from '../lib/appearance'
 import { plural } from '../lib/dates'
 import { useUi } from '../store/ui'
 import { useWishlists } from '../store/wishlists'
@@ -200,6 +200,8 @@ export function Wishlists() {
         list={styling}
         baseUrl="/wishlists"
         title="Оформление вишлиста"
+        coverKeys={COVER_KEYS}
+        bgOnly={false}
         onUpdated={(updated) => upsert(updated)}
         renderPreview={(w) => <WishlistTile wishlist={w} preview />}
       />

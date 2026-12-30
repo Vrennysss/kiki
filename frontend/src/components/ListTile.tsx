@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { TaskList } from '../api/types'
-import { coverSrc, patternVars } from '../lib/appearance'
+import { coverSrc } from '../lib/appearance'
 import { plural, schedText } from '../lib/dates'
 import { IconCalendar, IconEdit, IconLock, IconUsers } from './Icons'
 import { Mark } from './Mark'
@@ -21,8 +21,7 @@ interface Props {
 }
 
 /**
- * Плитка списка: цвет, необязательный узор фоном и необязательная обложка в одной из трёх раскладок.
- * Поверх картинки текст всегда лежит на однотонной плитке или на стеклянной подложке, а не на самом снимке.
+ * Плитка списка задач: цвет и необязательная фоновая обложка на всю карточку (в стиле Заметок).
  */
 export function ListTile({ list: l, index = 0, preview, leaving, onEdit }: Props) {
   const open = l.total - l.done
@@ -30,9 +29,8 @@ export function ListTile({ list: l, index = 0, preview, leaving, onEdit }: Props
   const owner = l.members.find((m) => m.user_id === l.owner_id)
   const shared = l.members.length > 1
   const cover = l.cover
-  const layout = cover?.layout
-  const style: CSSProperties = { borderRadius: SHAPES[index % 4], ...(l.pattern ? patternVars(l.pattern, l.pattern_level) : {}) }
-  const cls = ['tile', 'tint', `c-${l.color}`, l.pattern ? '' : 'nopat', cover ? `cv cv-${layout}` : '', preview ? 'pv' : ''].filter(Boolean).join(' ')
+  const style: CSSProperties = { borderRadius: SHAPES[index % 4] }
+  const cls = ['tile', 'tint', `c-${l.color}`, 'nopat', cover ? 'cv cv-bg' : '', preview ? 'pv' : ''].filter(Boolean).join(' ')
 
   const img = cover ? (
     <img
@@ -70,11 +68,7 @@ export function ListTile({ list: l, index = 0, preview, leaving, onEdit }: Props
     </>
   )
 
-  let body
-  if (cover && layout === 'hdr') body = <><div className="cvr cvr-hdr">{img}</div>{head}{rest}</>
-  else if (cover && layout === 'mark') body = <><div className="hrow"><div className="cvr cvr-mark">{img}</div><div>{head}</div></div>{rest}</>
-  else if (cover) body = <><div className="cvr cvr-bg">{img}</div><div className="scrim" /><div className="pane">{head}{rest}</div></>
-  else body = <>{head}{rest}</>
+  const body = cover ? <><div className="cvr cvr-bg">{img}</div>{head}{rest}</> : <>{head}{rest}</>
 
   const wrapCls = `tw${l.tile_size ? ` sz-${l.tile_size}` : ''}${leaving ? ' leaving' : ''}`
   if (preview) return <div className={wrapCls}><div className={cls} style={style}>{body}</div></div>

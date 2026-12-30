@@ -1,84 +1,110 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { api, errText } from '../api/client'
 import type { Task } from '../api/types'
 import { kDenied, kReact } from '../kiki/runtime'
-import { isoLocal } from '../lib/dates'
-import { useRevealOnOpen } from '../lib/reveal'
-import { dayLabel, nextRegular, regularInWindow, shortDate, untilLabel, upcomingRegular } from '../lib/regular'
+import { isoLocal, parseIso } from '../lib/dates'
+import { getPageCache, setPageCache } from '../lib/pageCache'
+import { dayLabel, daysUntil, nextRegular, regularInWindow, ruleColor, schedShort, untilLabel, upcomingRegular } from '../lib/regular'
 import { useLists } from '../store/lists'
 import { useUi } from '../store/ui'
-import { IconChevron, IconLists, IconPlus, IconRepeat } from './Icons'
-import { Check } from './RegularCheck'
+import { IconPlus, IconRepeat } from './Icons'
 import { TransitionLink } from './TransitionLink'
 
-/** Регулярные задачи и их ближайшие повторения. Список «Регулярные» не создаём: его нет, пока им не пользовались. */
+const OrbCheck = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+)
+
+const OrbArrow = () => (
+  <svg className="ico" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
+  </svg>
+)
+
+/** «15 дек» без точки сокращения. */
+function dayMonth(iso: string): string {
+  return parseIso(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace(/\.$/, '')
+}
+
+/** Верхняя подпись даты узла орбиты: «Сегодня · 15 дек», «Завтра · 16 дек» или «Чт · 17 дек». */
+function nodeDateLabel(iso: string, todayIso: string, done: boolean): string {
+  const n = daysUntil(iso, todayIso)
+  if (n <= 0) return done ? 'Сегодня · готово' : `Сегодня · ${dayMonth(iso)}`
+  if (n === 1) return `Завтра · ${dayMonth(iso)}`
+  const wd = parseIso(iso).toLocaleDateString('ru-RU', { weekday: 'short' }).replace(/\.$/, '')
+  const wdCap = wd ? wd[0].toUpperCase() + wd.slice(1) : ''
+  return `${wdCap} · ${dayMonth(iso)}`
+}
+
+/** Регулярные задачи и их ближайшие повторения с in-memory кэшированием (без скачка при возврате на страницу). */
 function useRegular(days: number, limit: number, day?: string) {
   const list = useLists((s) => s.lists.find((l) => l.is_regular))
-  const [tasks, setTasks] = useState<Task[]>([])
+  const listsLoaded = useLists((s) => s.loaded)
   const today = day ?? isoLocal()
+  const cacheKey = list && list.my_status === 'ok' ? `regular:${list.id}:${today}` : null
+  const cached = cacheKey ? getPageCache<Task[]>(cacheKey) : undefined
+
+  const [state, setState] = useState<{ key: string | null; tasks: Task[] }>(() =>
+    cached !== undefined ? { key: cacheKey, tasks: cached } : { key: null, tasks: [] },
+  )
+
+  const tasks = state.key === cacheKey ? state.tasks : (cached ?? [])
+  const loaded = cacheKey !== null ? state.key === cacheKey || cached !== undefined : listsLoaded
 
   useEffect(() => {
-    if (!list || list.my_status !== 'ok') return
+    if (!list || list.my_status !== 'ok' || !cacheKey) return
     let alive = true
+    const hit = getPageCache<Task[]>(cacheKey)
+    if (hit !== undefined) {
+      setState((prev) => (prev.key === cacheKey && prev.tasks === hit ? prev : { key: cacheKey, tasks: hit }))
+    }
     api
       .get<Task[]>(`/lists/${list.id}/tasks/`, { params: { date: today } })
-      .then((r) => alive && setTasks(r.data))
-      .catch(() => alive && setTasks([]))
+      .then((r) => {
+        if (!alive) return
+        setPageCache(cacheKey, r.data)
+        setState({ key: cacheKey, tasks: r.data })
+      })
+      .catch(() => {
+        if (!alive) return
+        setState((prev) => (prev.key === cacheKey ? prev : { key: cacheKey, tasks: hit ?? [] }))
+      })
     return () => {
       alive = false
     }
-  }, [list?.id, list?.my_status, list?.repeating, today]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [list?.id, list?.my_status, list?.repeating, today, cacheKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const repeating = tasks.filter((t) => t.repeat)
-  const hits = useMemo(() => upcomingRegular(repeating, today, days, limit), [tasks, today, days, limit]) // eslint-disable-line react-hooks/exhaustive-deps
-  return { list, hits, count: repeating.length, today, setTasks, tasks }
-}
-
-const OPEN_KEY = 'kiki-regular-open'
-
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(OPEN_KEY) !== '0'
-  } catch {
-    return true
+  function updateTasks(updater: (prev: Task[]) => Task[]) {
+    setState((prev) => {
+      const base = prev.key === cacheKey ? prev.tasks : ((cacheKey ? getPageCache<Task[]>(cacheKey) : undefined) ?? [])
+      const next = updater(base)
+      if (cacheKey) setPageCache(cacheKey, next)
+      return { key: cacheKey, tasks: next }
+    })
   }
+
+  const repeating = useMemo(() => tasks.filter((t) => t.repeat), [tasks])
+  const hits = useMemo(() => upcomingRegular(repeating, today, days, limit), [repeating, today, days, limit])
+  return { list, listsLoaded, loaded, hits, count: repeating.length, today, updateTasks, tasks, repeating }
 }
 
-/** Длинное название не режем, а чуть уменьшаем шрифт, чтобы плитка не вытягивалась. */
-const titleSize = (t: string) => (t.length > 60 ? ' xl' : t.length > 32 ? ' lg' : '')
-
-/** Карточка на экране «Списки задач»: ряд из 5 ближайших повторов и узкая кнопка к полному списку. Сворачивается; сегодняшние отмечаются прямо здесь. */
+/** Блок на экране «Списки задач»: Вариант C «Космический таймлайн» (орбита ближайших повторов, отметка сегодняшних в 1 клик). */
 export function RegularCard({ onOpen }: { onOpen: () => void }) {
-  const { list, count, today, setTasks, tasks } = useRegular(1, Infinity)
+  const { list, listsLoaded, loaded, count, today, updateTasks, repeating } = useRegular(1, Infinity)
   const toast = useUi((s) => s.toast)
   const busy = useRef(new Set<number>())
-  const [open, setOpen] = useState(readOpen)
-  const [just, setJust] = useState<string | null>(null)
-  const timer = useRef<number>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const bodyId = useId()
-  const root = useRef<HTMLDivElement>(null)
-  useRevealOnOpen(open, root)
   const canEdit = list?.my_role === 'edit'
-  const repeating = useMemo(() => tasks.filter((t) => t.repeat), [tasks])
+
   const next = useMemo(() => nextRegular(repeating, today, 5), [repeating, today])
-  // Бейдж считает все сегодняшние повторы, даже если в ряд попали не все.
+  // Бейдж считает все сегодняшние повторы, даже если в орбиту попали не все.
   const todayHits = useMemo(() => regularInWindow(repeating, today, 1), [repeating, today])
   const isDone = (t: Task) => t.occurrence === today && t.done
   const todayDone = todayHits.filter((h) => isDone(h.task)).length
   const left = todayHits.length - todayDone
   const badge = todayHits.length === 0 ? 'сегодня: нет' : left === 0 ? 'сегодня: всё сделано' : `сегодня: ${left}`
-
-  function flip() {
-    const v = !open
-    setOpen(v)
-    try {
-      if (v) localStorage.removeItem(OPEN_KEY)
-      else localStorage.setItem(OPEN_KEY, '0')
-    } catch {
-      // Приватный режим без хранилища: просто не запоминаем.
-    }
-  }
+  const badgeCls = todayHits.length === 0 ? '' : left === 0 ? ' st-done' : ' st-active'
 
   async function toggle(task: Task) {
     if (!canEdit) {
@@ -90,19 +116,13 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
     busy.current.add(task.id)
     const before = { done: task.done, occurrence: task.occurrence }
     const mark = !isDone(task)
-    if (mark) {
-      const key = `${task.id}-${today}`
-      setJust(key)
-      window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => setJust((j) => (j === key ? null : j)), 900)
-    }
-    setTasks((ts) => ts.map((t) => (t.id === task.id ? { ...t, done: mark, occurrence: today } : t)))
+    updateTasks((ts) => ts.map((t) => (t.id === task.id ? { ...t, done: mark, occurrence: today } : t)))
     try {
       await api.patch(`/tasks/${task.id}/`, { done: mark, occurrence: today }, { params: { date: today } })
       if (mark) kReact(todayDone + 1 === todayHits.length ? 'alldone' : 'done')
     } catch (e) {
-      // Отмеченное откатываем: сервер не принял, оставлять птичку нельзя.
-      setTasks((ts) => ts.map((t) => (t.id === task.id ? { ...t, ...before } : t)))
+      // Отмеченное откатываем: сервер не принял, оставлять галочку нельзя.
+      updateTasks((ts) => ts.map((t) => (t.id === task.id ? { ...t, ...before } : t)))
       toast(errText(e))
       kDenied()
     } finally {
@@ -110,64 +130,149 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
     }
   }
 
+  // Первая загрузка без кэша: не показываем заглушку «Пусто», пока запрос в полёте, чтобы избежать скачка.
+  const waitingFirstLoad = !loaded && (!listsLoaded || (!!list && list.my_status === 'ok' && list.repeating > 0))
+  if (waitingFirstLoad) {
+    const skelCols = Math.min(5, Math.max(3, list?.repeating ?? 3))
+    return (
+      <div className="orb-panel is-loading" aria-busy="true" aria-label="Загрузка регулярных задач">
+        <div className="orb-dm" aria-hidden="true" />
+        <div className="orb-head">
+          <div className="orb-head-left">
+            <h2><IconRepeat /><span>Регулярные задачи</span></h2>
+            <span className="orb-pill orb-skel-pill" aria-hidden="true" />
+          </div>
+          <button type="button" className="orb-action" onClick={onOpen} aria-label="Открыть список регулярных задач" title="Открыть список регулярных задач">
+            <span>Все правила</span>
+            <OrbArrow />
+          </button>
+        </div>
+        <div className="orb-track no-today" style={{ '--orb-cols': skelCols } as CSSProperties} aria-hidden="true">
+          <span className="orb-line" />
+          {Array.from({ length: skelCols }, (_, idx) => (
+            <div key={idx} className="orb-node is-skel">
+              <span className="orb-skel-line w-date" />
+              <div className="orb-marker-row">
+                <span className="orb-pip-idle" />
+              </div>
+              <span className="orb-skel-line w-title" />
+              <span className="orb-skel-line w-sub" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
   if (count === 0) {
     return (
-      <div className="rg-card tint c-butter">
-        <h2 className="rg-ttl">
-          <IconRepeat /> Регулярные задачи
-        </h2>
-        <div className="rg-empty">
-          <p>Пока нет регулярных задач</p>
-          <button className="btn" onClick={onOpen} aria-label="Открыть список регулярных">
+      <div className="orb-panel">
+        <div className="orb-dm" aria-hidden="true" />
+        <div className="orb-empty">
+          <div className="orb-empty-rail">
+            <span className="orb-empty-star" aria-hidden="true">✦</span>
+            <span className="orb-empty-line" aria-hidden="true" />
+            <div className="orb-empty-txt">
+              <b>Пока нет регулярных задач</b>
+              <span>Добавьте повторяющееся дело — узлы появятся на орбите по датам</span>
+            </div>
+          </div>
+          <button type="button" className="orb-action primary" onClick={onOpen} aria-label="Открыть список регулярных">
             <IconPlus />
-            <span className="lbl">Добавить</span>
+            <span>Добавить</span>
           </button>
         </div>
       </div>
     )
   }
 
+  const hasToday = todayHits.length > 0
+  const visible = hasToday ? next : next.slice(0, 4)
+  const cols = visible.length + (hasToday ? 0 : 1)
+
   return (
-    <div ref={root} className={`rg-card tint c-butter rg-fold${open ? ' open' : ''}`}>
-      <h2 className="rg-ttl">
-        <button className="rg-fold-h" aria-expanded={open} aria-controls={bodyId} onClick={flip}>
-          <IconRepeat />
-          <span className="rg-fold-t">Регулярные задачи</span>
-          <span className={`rg-badge${left > 0 ? ' on' : ''}`}>{badge}</span>
-          <span className="rg-fold-c"><IconChevron /></span>
-        </button>
-      </h2>
-      <div className="rg-fold-b" id={bodyId} inert={!open} aria-hidden={!open}>
-        <div className="rg-fold-in">
-          <div className="rg-row">
-            <ul className="rg-strip" aria-label="Ближайшие регулярные задачи">
-              {next.map((h) => {
-                const now = h.date === today
-                const done = now && isDone(h.task)
-                const key = `${h.task.id}-${h.date}`
-                return (
-                  <li key={key} className={`rgt${now ? ' now' : ''}${done ? ' done' : ''}${just === key && now ? ' just' : ''}`}>
-                    <span className="rgt-top">
-                      {now ? (
-                        <button className="chk" disabled={!canEdit} aria-pressed={done} aria-label={done ? `Вернуть в работу: ${h.task.title}` : `Отметить выполнение: ${h.task.title}`} onClick={() => toggle(h.task)}>
-                          <Check />
-                        </button>
-                      ) : (
-                        <span className="chk off" aria-hidden="true" />
-                      )}
-                      <span className="rgt-when">{untilLabel(h.date, today)}</span>
-                    </span>
-                    <span className={`rgt-title${titleSize(h.task.title)}`}>{h.task.title}</span>
-                    <span className="rgt-date">{shortDate(h.date)}</span>
-                  </li>
-                )
-              })}
-            </ul>
-            <button className="rg-open" onClick={onOpen} aria-label="Открыть список регулярных задач" title="Открыть список регулярных задач">
-              <IconLists />
-            </button>
-          </div>
+    <div className="orb-panel">
+      <div className="orb-dm" aria-hidden="true" />
+      <div className="orb-head">
+        <div className="orb-head-left">
+          <h2><IconRepeat /><span>Регулярные задачи</span></h2>
+          <span className={`orb-pill${badgeCls}`}>
+            <i className="orb-dot" aria-hidden="true" />
+            {badge}
+          </span>
         </div>
+        <button type="button" className="orb-action" onClick={onOpen} aria-label="Открыть список регулярных задач" title="Открыть список регулярных задач">
+          <span>Все правила</span>
+          <OrbArrow />
+        </button>
+      </div>
+
+      <div
+        className={`orb-track${hasToday ? '' : ' no-today'}`}
+        style={{ '--orb-cols': cols } as CSSProperties}
+        role="list"
+        aria-label="Ближайшие регулярные задачи"
+      >
+        <span className="orb-line" aria-hidden="true" />
+
+        {!hasToday && (
+          <div className="orb-node is-idle" role="listitem">
+            <span className="orb-node-date">{`Сегодня · ${dayMonth(today)}`}</span>
+            <div className="orb-marker-row">
+              <span className="orb-pip-idle" aria-hidden="true" />
+            </div>
+            <div className="orb-node-title">На сегодня повторов нет</div>
+            <div className="orb-node-sub">орбита свободна</div>
+          </div>
+        )}
+
+        {visible.map((h) => {
+          const now = h.date === today
+          const done = now && isDone(h.task)
+          const key = `${h.task.id}-${h.date}`
+          const color = ruleColor(h.task.id)
+          const ruleLabel = h.task.repeat ? schedShort(h.task.repeat) : ''
+
+          if (now) {
+            return (
+              <button
+                key={key}
+                type="button"
+                className={`orb-node is-today c-${color}${done ? ' is-done' : ''}${!canEdit ? ' is-ro' : ''}`}
+                aria-pressed={done}
+                aria-disabled={!canEdit || undefined}
+                aria-label={done ? `Вернуть в работу: ${h.task.title}` : `Отметить выполнение: ${h.task.title}`}
+                onClick={() => toggle(h.task)}
+              >
+                <span className="orb-node-date">{nodeDateLabel(h.date, today, done)}</span>
+                <span className="orb-marker-row">
+                  <span className="orb-pip-btn" aria-hidden="true">
+                    <OrbCheck />
+                  </span>
+                </span>
+                <span className="orb-node-title">{h.task.title}</span>
+                <span className="orb-node-sub">
+                  {ruleLabel ? `${ruleLabel} · ` : ''}
+                  {done ? 'выполнено' : canEdit ? 'в 1 клик' : 'просмотр'}
+                </span>
+              </button>
+            )
+          }
+
+          return (
+            <div key={key} className={`orb-node c-${color}`} role="listitem">
+              <span className="orb-node-date">{nodeDateLabel(h.date, today, false)}</span>
+              <div className="orb-marker-row">
+                <span className="orb-pip-future" aria-hidden="true" />
+              </div>
+              <div className="orb-node-title">{h.task.title}</div>
+              <div className="orb-node-sub">
+                {ruleLabel ? `${ruleLabel} · ` : ''}
+                {untilLabel(h.date, today)}
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )

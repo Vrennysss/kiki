@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import type { TaskList } from '../api/types'
+import { SPACE_COLORS, type TaskList } from '../api/types'
+import { TASK_COVER_KEYS } from '../lib/appearance'
 import { useAuth } from '../store/auth'
 import { useLists } from '../store/lists'
 import { Lists } from './Lists'
@@ -22,7 +23,7 @@ describe('Списки: фильтры', () => {
   beforeEach(() => {
     useAuth.setState({ user: { id: 1, email: 'a@b.c', display_name: 'Аня', prefs: {} as never, date_joined: '', is_admin: false } })
     useLists.setState({ lists, loaded: true })
-    vi.spyOn(api, 'get').mockImplementation(async () => ({ data: lists }))
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => (url === '/people/' ? { data: [] } : { data: lists }))
     vi.useFakeTimers({ shouldAdvanceTime: true })
   })
   afterEach(() => {
@@ -57,5 +58,22 @@ describe('Списки: фильтры', () => {
     render(<MemoryRouter><Lists /></MemoryRouter>)
     expect(screen.getByRole('heading', { level: 1, name: 'Списки задач' })).toBeInTheDocument()
     expect(screen.queryByText(/Личные списки видите только вы/)).toBeNull()
+  })
+
+  it('создание списка скрывает выбор цвета и отправляет случайный цвет и созвездие с cover_layout=bg', async () => {
+    const post = vi.spyOn(api, 'post').mockImplementation(async (_u: string, body: unknown) => ({
+      data: { ...mk(3, 'Поездка'), ...(body as object) },
+    }))
+    render(<MemoryRouter><Lists /></MemoryRouter>)
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    await user.click(screen.getByRole('button', { name: 'Новый список' }))
+    expect(screen.queryByText('Цвет')).toBeNull()
+    await user.type(screen.getByPlaceholderText(/подготовка к отпуску/i), 'Поездка')
+    await user.click(screen.getByRole('button', { name: 'Создать список' }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/lists/', expect.any(Object)))
+    const sent = post.mock.calls[0][1] as { color: string; cover_preset: string; cover_layout: string }
+    expect(SPACE_COLORS.map((c) => c.id)).toContain(sent.color)
+    expect(TASK_COVER_KEYS).toContain(sent.cover_preset)
+    expect(sent.cover_layout).toBe('bg')
   })
 })
