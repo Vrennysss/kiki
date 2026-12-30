@@ -12,6 +12,7 @@ import { COVERS, presetUri } from '../lib/appearance'
 import { fmtD, isoLocal, parseIso, plural } from '../lib/dates'
 import { addMonths, daySpans, eventDays, isSpan, monthName, monthWeeks, sameDay, sameMonth, startOfMonth } from '../lib/month'
 import { toPlain } from '../lib/richtext'
+import { dailySpaceQuote } from '../lib/spaceQuotes'
 import { addDays, fmtTime, startOfDay } from '../lib/week'
 import { useAuth } from '../store/auth'
 import { useCalendars } from '../store/calendars'
@@ -111,6 +112,8 @@ export function Today() {
   const calendars = useCalendars((s) => s.calendars)
   const calendarsLoaded = useCalendars((s) => s.loaded)
   const day = useToday()
+  const quote = useMemo(() => dailySpaceQuote(day), [day])
+  const quoteTitle = quote.source ? `${quote.author} · ${quote.source}` : quote.author
   const todayDate = useMemo(() => parseIso(day), [day])
   const monthStart = useMemo(() => startOfMonth(todayDate), [todayDate])
   const weeks = useMemo(() => monthWeeks(todayDate), [todayDate])
@@ -339,7 +342,7 @@ export function Today() {
   return (
     <section className="today-page">
       <div className="whead">
-        <div>
+        <div className="whead-greet">
           <h1>
             {greeting()}, {user.display_name}
           </h1>
@@ -350,6 +353,20 @@ export function Today() {
               : ''}
           </p>
         </div>
+        <figure className="today-quote" aria-label="Космическая цитата дня">
+          <div className="tq-freq" aria-hidden="true">
+            <i className="tq-freq-dot" />
+            <span>FREQ 1420.4 MHz</span>
+          </div>
+          <div className="tq-brackets">
+            <blockquote className="tq-body">{quote.text}</blockquote>
+            <figcaption className="tq-foot">
+              <span className="tq-author" title={quoteTitle}>
+                — {quote.author}
+              </span>
+            </figcaption>
+          </div>
+        </figure>
         <div className="acts">
           <button type="button" className="btn" onClick={focusAdd} aria-label="Добавить дело">
             <IconPlus />

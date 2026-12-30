@@ -9,6 +9,7 @@ import { useAuth } from '../store/auth'
 import { useCalendars } from '../store/calendars'
 import { useLists } from '../store/lists'
 import { useUi } from '../store/ui'
+import { dailySpaceQuote } from '../lib/spaceQuotes'
 import { Today } from './Today'
 
 vi.mock('../kiki/runtime', () => ({ kReact: vi.fn(), kDenied: vi.fn() }))
@@ -204,5 +205,25 @@ describe('Today', () => {
 
     await user.click(screen.getByRole('button', { name: 'Заметка Сырники как у бабушки' }))
     expect(await screen.findByRole('button', { name: 'Редактировать' })).toBeInTheDocument()
+  })
+  it('показывает космическую цитату дня и меняет её на следующий день', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 30, 10, 0))
+    vi.spyOn(api, 'get').mockImplementation(async (url: string, cfg?: unknown) => ({
+      data: url === '/today/' ? empty((cfg as { params: { date: string } }).params.date) : url === '/notes/' ? emptyNotes : [],
+    }))
+    renderPage()
+    await screen.findByText('Ничего не намечено')
+    const q1 = dailySpaceQuote('2026-12-30')
+    expect(screen.getByText(q1.text)).toBeInTheDocument()
+    expect(screen.getByText(`— ${q1.author}`)).toBeInTheDocument()
+
+    vi.setSystemTime(new Date(2026, 11, 31, 9, 0))
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    const q2 = dailySpaceQuote('2026-12-31')
+    expect(q2.id).not.toBe(q1.id)
+    expect(screen.getByText(q2.text)).toBeInTheDocument()
   })
 })

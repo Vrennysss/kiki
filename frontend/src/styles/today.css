@@ -1,13 +1,23 @@
 /* Главная страница «Сегодня»: дашборд из макета mockups/kiki-backgrounds.html */
 .today-page .whead {
-  display: flex;
-  gap: 16px;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'greet quote action';
+  align-items: center;
+  gap: 14px clamp(14px, 2vw, 26px);
+  margin-bottom: 22px;
+}
+.today-page .whead-greet {
+  grid-area: greet;
+  min-width: 0;
+}
+.today-page .whead-greet h1,
+.today-page .whead-greet .sub {
+  white-space: nowrap;
 }
 .today-page .whead .acts {
+  grid-area: action;
+  justify-self: end;
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -15,6 +25,106 @@
 .today-page .whead .btn .ico {
   width: 20px;
   height: 20px;
+}
+
+/* Космическая цитата дня — Вариант C «Открытый сигнал» (HUD-терминал Tektur) */
+.today-page .today-quote {
+  --tq-acc: var(--bg-k1l, var(--bg-o1, #6e47e6));
+  --tq-text: var(--ink);
+  --tq-meta: var(--ink-2);
+  grid-area: quote;
+  min-width: 0;
+  width: fit-content;
+  max-width: min(560px, 100%);
+  justify-self: center;
+  margin: 0;
+  padding: 2px;
+}
+:root[data-theme='dark'] .today-page .today-quote {
+  --tq-acc: var(--bg-o1, var(--bg-k1, var(--lilac)));
+  --tq-text: color-mix(in srgb, var(--bg-k1, var(--ink)) 18%, var(--ink));
+  --tq-meta: color-mix(in srgb, var(--bg-o1, var(--ink-2)) 24%, var(--ink-2));
+}
+.today-page .tq-freq {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  padding-left: 12px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--tq-acc);
+  opacity: 0.92;
+  white-space: nowrap;
+}
+.today-page .tq-freq-dot {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: var(--tq-acc);
+  box-shadow: 0 0 6px var(--tq-acc);
+  flex: none;
+}
+.today-page .tq-brackets {
+  position: relative;
+  padding: 5px 15px 6px;
+}
+.today-page .tq-brackets::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  border-left: 1.75px solid var(--tq-acc);
+  border-top: 1.5px solid color-mix(in srgb, var(--tq-acc) 78%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--tq-acc) 78%, transparent);
+  border-radius: 2px 0 0 2px;
+  pointer-events: none;
+}
+.today-page .tq-brackets::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  border-right: 1.75px solid color-mix(in srgb, var(--tq-acc) 70%, transparent);
+  border-top: 1.5px solid color-mix(in srgb, var(--tq-acc) 55%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--tq-acc) 55%, transparent);
+  border-radius: 0 2px 2px 0;
+  pointer-events: none;
+}
+.today-page .tq-body {
+  margin: 0;
+  font-family: 'Tektur', var(--mono);
+  font-size: 13px;
+  line-height: 1.38;
+  letter-spacing: 0.01em;
+  font-weight: 500;
+  color: var(--tq-text);
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+.today-page .tq-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--tq-meta);
+  line-height: 1.25;
+}
+.today-page .tq-author {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 /* верхний дашборд: 2 колонки */
@@ -671,7 +781,27 @@
 }
 
 /* адаптив */
+@media (max-width: 1180px) {
+  .today-page .whead {
+    gap: 12px 16px;
+  }
+  .today-page .today-quote {
+    max-width: min(500px, 100%);
+  }
+}
 @media (max-width: 960px) {
+  .today-page .whead {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'greet action'
+      'quote quote';
+    gap: 12px 14px;
+  }
+  .today-page .today-quote {
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
+  }
   .today-page .dash,
   .today-page .duo {
     grid-template-columns: minmax(0, 1fr);
@@ -703,6 +833,24 @@
   .today-page .duo .paper .pbody {
     font-size: 13px;
     max-height: 5.8em;
+  }
+  .today-page .whead {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .today-page .whead-greet h1,
+  .today-page .whead-greet .sub {
+    white-space: normal;
+  }
+  .today-page .tq-brackets {
+    padding: 4px 11px 5px;
+  }
+  .today-page .tq-freq {
+    padding-left: 9px;
+    font-size: 9px;
+  }
+  .today-page .tq-body {
+    font-size: 12.5px;
   }
   .today-page .whead .acts .btn {
     height: 44px;
