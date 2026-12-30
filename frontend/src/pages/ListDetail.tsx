@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Mark } from '../components/Mark'
 import { Navigate, useParams } from 'react-router-dom'
 import { getPageCache, setPageCache } from '../lib/pageCache'
@@ -6,10 +6,24 @@ import { useViewNav } from '../lib/useViewNav'
 import axios from 'axios'
 import { api, errText } from '../api/client'
 import type { ListRole, Sched, Task, TaskList } from '../api/types'
+import { COVERS, coverSrc } from '../lib/appearance'
 import type { Repeat } from '../lib/repeat'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { DoneFold } from '../components/DoneFold'
-import { IconBack, IconCalendar, IconCheck, IconCross, IconEdit, IconImage, IconLock, IconPlus, IconShare, IconUsers } from '../components/Icons'
+import {
+  IconBack,
+  IconCalendar,
+  IconCheck,
+  IconCross,
+  IconEdit,
+  IconEye,
+  IconImage,
+  IconLock,
+  IconPlus,
+  IconShare,
+  IconTrash,
+  IconUsers,
+} from '../components/Icons'
 import { AppearanceDialog } from '../components/AppearanceDialog'
 import { ListFormDialog } from '../components/ListFormDialog'
 import { MemberAvatar } from '../components/Person'
@@ -22,11 +36,15 @@ import { TransitionLink } from '../components/TransitionLink'
 import type { taskPatchBody } from '../lib/taskEdit'
 import { kDenied, kReact } from '../kiki/runtime'
 import { fmtD, inSched, isoLocal, schedText } from '../lib/dates'
-import { splitDone } from '../lib/doneFold'
+import { doneLabel, splitDone } from '../lib/doneFold'
 import { useAuth } from '../store/auth'
 import { useLists } from '../store/lists'
 import { useUi } from '../store/ui'
 import { useToday } from './Today'
+
+type ListFilter = 'all' | 'active' | 'done'
+
+const LED_PALETTE = ['var(--mint)', 'var(--mint)', 'var(--sky)', 'var(--bg-o1, var(--lilac))']
 
 export function ListDetail() {
   const id = Number(useParams().id)
@@ -45,6 +63,20 @@ export function ListDetail() {
   const [tasks, setTasks] = useState<Task[]>(() => cachedTasks ?? [])
   const [loaded, setLoaded] = useState(() => cachedTasks !== undefined)
   const [title, setTitle] = useState('')
+  const [filter, setFilter] = useState<ListFilter>('all')
+  const [ledAnim, setLedAnim] = useState<{ from: number; to: number; full: boolean; dir: 'up' | 'down' | null; seq: number }>({
+    from: 0,
+    to: 0,
+    full: false,
+    dir: null,
+    seq: 0,
+  })
+  const prevProgRef = useRef<{ listId: number; loaded: boolean; lit: number; pct: number }>({
+    listId: id,
+    loaded: false,
+    lit: 0,
+    pct: 0,
+  })
   const [dialog, setDialog] = useState<'sched' | 'invite' | 'edit' | 'look' | null>(null)
   const [dateTask, setDateTask] = useState<Task | null>(null)
   const [repeatTask, setRepeatTask] = useState<Task | null>(null)
@@ -82,6 +114,38 @@ export function ListDetail() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    setFilter('all')
+    prevProgRef.current = { listId: id, loaded: false, lit: 0, pct: 0 }
+    setLedAnim({ from: 0, to: 0, full: false, dir: null, seq: 0 })
+  }, [id])
+
+  useEffect(() => {
+    const plain = tasks.filter((t) => !t.repeat)
+    const doneCnt = plain.filter((t) => t.done).length
+    const curPct = plain.length > 0 ? Math.round((doneCnt / plain.length) * 100) : 0
+    const curLit = Math.round((curPct / 100) * 20)
+    const prev = prevProgRef.current
+    if (!loaded) {
+      prevProgRef.current = { listId: id, loaded: false, lit: curLit, pct: curPct }
+      return
+    }
+    if (!prev.loaded || prev.listId !== id) {
+      prevProgRef.current = { listId: id, loaded: true, lit: curLit, pct: curPct }
+      return
+    }
+    if (curPct !== prev.pct || curLit !== prev.lit) {
+      const dir = curPct >= prev.pct ? 'up' : 'down'
+      const full = dir === 'up' && curLit === 20 && prev.lit < 20
+      setLedAnim((a) => ({ from: prev.lit, to: curLit, full, dir, seq: a.seq + 1 }))
+      prevProgRef.current = { listId: id, loaded: true, lit: curLit, pct: curPct }
+      const timer = window.setTimeout(() => {
+        setLedAnim((a) => ({ ...a, dir: null, full: false }))
+      }, full ? 900 : 620)
+      return () => window.clearTimeout(timer)
+    }
+  }, [tasks, loaded, id])
 
   useEffect(() => {
     if (loaded && list?.my_status === 'ok' && tasks.length === 0 && !announcedEmpty.current) {
@@ -144,6 +208,7 @@ export function ListDetail() {
       if (res) {
         setTasks((prev) => [...prev, res.data])
         setTitle('')
+        if (filter === 'done') setFilter('all')
       }
     } finally {
       addingRef.current = false
@@ -151,13 +216,10 @@ export function ListDetail() {
     }
   }
 
-  async function assign(task: Task) {
-    // Пока ответ не пришёл, новые нажатия не принимаем: иначе исполнитель «перескочит».
-    if (assigning.current.has(task.id)) return
+  async function assign(task: Task, next: number | null) {
+    if (task.assignee_id === next || assigning.current.has(task.id)) return
     assigning.current.add(task.id)
-    const ids: (number | null)[] = [null, ...accepted.map((m) => m.user_id)]
     const prev = task.assignee_id
-    const next = ids[(ids.indexOf(prev) + 1) % ids.length]
     patchTask(task.id, (t) => ({ ...t, assignee_id: next }))
     try {
       const res = await guard(() => api.patch<Task>(`/tasks/${task.id}/`, { assignee_id: next }))
@@ -300,6 +362,10 @@ export function ListDetail() {
   const plainTasks = tasks.filter((t) => !t.repeat)
   const repeating = tasks.length - plainTasks.length
   const done = plainTasks.filter((t) => t.done).length
+  const openTasks = tasks.filter((t) => !t.done)
+  const doneTasksAll = tasks.filter((t) => t.done)
+  const pct = plainTasks.length > 0 ? Math.round((done / plainTasks.length) * 100) : 0
+  const lit = Math.round((pct / 100) * 20)
 
   if (list.my_status === 'pending') {
     return (
@@ -321,133 +387,8 @@ export function ListDetail() {
     )
   }
 
-  return (
-    <section>
-      <TransitionLink to="/lists" className="back" restoreScroll><IconBack />Все списки</TransitionLink>
-      <div className="whead">
-        <div>
-          <h1><Mark name={list.icon} color={list.color} className="mrk-h" />{list.name}</h1>
-          {regular && <p className="sub">Здесь задачи, которые повторяются: по дням недели, числам месяца или через N дней. Они сами появляются на «Сегодня» и в календаре.</p>}
-          <div className="chips">
-            {!regular && <span className="chip">{shared ? <IconUsers /> : <IconLock />}{shared ? 'Общий' : 'Личный'}</span>}
-            {!regular && <span className="chip">{list.is_owner ? 'Вы владелец' : canEdit ? 'Вы можете менять' : 'Только просмотр'}</span>}
-            {sched && <span className="chip"><IconCalendar />{sched}</span>}
-          </div>
-          <p className="prog">{loaded ? [plainTasks.length > 0 || repeating === 0 ? `${done} из ${plainTasks.length} выполнено` : '', repeating > 0 ? `повторяющихся: ${repeating}` : ''].filter(Boolean).join(', ') : ''}</p>
-        </div>
-        <div className="acts">
-          {canEdit && !regular && (
-            <button className="btn ghost" onClick={() => setDialog('sched')} aria-label={sched ? 'Изменить срок' : 'Назначить срок'}>
-              <IconCalendar />
-              <span className="lbl">{sched ? 'Изменить срок' : 'Назначить срок'}</span>
-            </button>
-          )}
-          {list.is_owner && !regular && (
-            <>
-              <button className="btn ghost" onClick={() => setDialog('edit')} aria-label="Переименовать"><span className="ib"><IconEdit /></span><span className="lbl">Переименовать</span></button>
-              <button className="btn ghost" onClick={() => setDialog('look')} aria-label="Оформление"><span className="ib"><IconImage /></span><span className="lbl">Оформление</span></button>
-              <button className="btn" onClick={() => setDialog('invite')} aria-label={shared ? 'Пригласить' : 'Поделиться списком'}>
-                <IconShare />
-                <span className="lbl">{shared ? 'Пригласить' : 'Поделиться списком'}</span>
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {failed}
-      {regular && loaded && (
-        <RegularPlanner
-          tasks={tasks.filter((t) => t.repeat)}
-          today={today}
-          canEdit={!!canEdit}
-          onToggle={toggle}
-          onEdit={setEditTask}
-          onDelete={(t) => void deleteTask(t)}
-          onAdd={() => setCreatingRegular(true)}
-        />
-      )}
-      {/* В «Регулярных» правила живут в таблице; обычные задачи, если они там оказались, остаются списком */}
-      {!(loadError && !loaded) && (!regular || plainTasks.length > 0) && (
-      <div className={`group tint c-${list.color}`}>
-        <ul>
-          {(regular ? active.filter((t) => !t.repeat) : active).map((t) => (
-            <TaskRow
-              key={t.id}
-              task={t}
-              members={accepted}
-              canEdit={!!canEdit}
-              editable
-              periodNote={list.sched.type === 'period' && !t.date && inSched(list.sched, today) ? `до ${fmtD(list.sched.to!)}` : undefined}
-              onToggle={() => toggle(t)}
-              onAssign={() => assign(t)}
-              onDate={() => setDateTask(t)}
-              onRepeat={() => setRepeatTask(t)}
-              onEdit={() => setEditTask(t)}
-            />
-          ))}
-          {loaded && tasks.length === 0 && <li className="empty">Здесь пока пусто. {canEdit ? 'Добавьте первую задачу.' : ''}</li>}
-          {loaded && tasks.length > 0 && active.length === 0 && <li className="empty">Всё сделано. {canEdit ? 'Добавьте новую задачу.' : ''}</li>}
-        </ul>
-      </div>
-      )}
-
-      {canEdit && regular ? null : canEdit ? (
-        <form className="add" onSubmit={add}>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Добавить задачу" aria-label="Новая задача" maxLength={200} />
-          <button aria-label="Добавить" disabled={adding || !title.trim()}><IconPlus /></button>
-        </form>
-      ) : (
-        <div className="note tint c-sky">Вы можете смотреть этот список, но не менять.</div>
-      )}
-
-      {!(loadError && !loaded) && (
-        <DoneFold key={id} listId={id} color={list.color} tasks={folded} today={today} members={accepted} canEdit={!!canEdit} onToggle={toggle} onEdit={setEditTask} />
-      )}
-
-      {shared && !regular && (
-        <>
-          <div className="sec-h"><h2>Участники</h2></div>
-          <ul className="list">
-            {members.map((m) => {
-              const isOwner = m.user_id === list.owner_id
-              return (
-                <li key={m.user_id} className="row">
-                  <MemberAvatar m={m} size={40} />
-                  <div className="grow">
-                    {m.display_name}{m.user_id === me.id ? ' (вы)' : ''}
-                    <small>{isOwner ? 'Владелец' : m.status === 'pending' ? 'Ждёт ответа на приглашение' : m.role === 'edit' ? 'Может менять' : 'Только смотрит'}</small>
-                  </div>
-                  {list.is_owner && !isOwner && (
-                    <>
-                      {m.status === 'ok' && (
-                        <button className="mini" onClick={() => setRole(m.user_id, m.role === 'edit' ? 'view' : 'edit')}>
-                          {m.role === 'edit' ? 'Только смотреть' : 'Разрешить менять'}
-                        </button>
-                      )}
-                      <ConfirmButton onConfirm={() => kick(m.user_id)} confirmLabel="Точно?">
-                        {m.status === 'ok' ? 'Убрать' : 'Отозвать'}
-                      </ConfirmButton>
-                    </>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </>
-      )}
-
-      {!regular && (
-      <div className="fbtns" style={{ marginTop: 28 }}>
-        <span className="sp" />
-        {list.is_owner ? (
-          <ConfirmButton onConfirm={remove} confirmLabel="Удалить навсегда?">Удалить список</ConfirmButton>
-        ) : (
-          <ConfirmButton onConfirm={() => kick(me.id, true)} confirmLabel="Точно выйти?">Выйти из списка</ConfirmButton>
-        )}
-      </div>
-      )}
-
+  const dialogs = (
+    <>
       <SchedDialog
         open={dialog === 'sched'}
         onClose={() => setDialog(null)}
@@ -492,6 +433,381 @@ export function ListDetail() {
       <ListFormDialog open={dialog === 'invite'} onClose={() => setDialog(null)} mode="invite" list={list} />
       <ListFormDialog open={dialog === 'edit'} onClose={() => setDialog(null)} mode="edit" list={list} />
       <AppearanceDialog open={dialog === 'look'} onClose={() => setDialog(null)} list={list} />
+    </>
+  )
+
+  if (regular) {
+    return (
+      <section>
+        <TransitionLink to="/lists" className="back" restoreScroll><IconBack />Все списки</TransitionLink>
+        <div className="whead">
+          <div>
+            <h1><Mark name={list.icon} color={list.color} className="mrk-h" />{list.name}</h1>
+            <p className="sub">Здесь задачи, которые повторяются: по дням недели, числам месяца или через N дней. Они сами появляются на «Сегодня» и в календаре.</p>
+            <p className="prog">{loaded ? [plainTasks.length > 0 || repeating === 0 ? `${done} из ${plainTasks.length} выполнено` : '', repeating > 0 ? `повторяющихся: ${repeating}` : ''].filter(Boolean).join(', ') : ''}</p>
+          </div>
+        </div>
+        {failed}
+        {loaded && (
+          <RegularPlanner
+            tasks={tasks.filter((t) => t.repeat)}
+            today={today}
+            canEdit={!!canEdit}
+            onToggle={toggle}
+            onEdit={setEditTask}
+            onDelete={(t) => void deleteTask(t)}
+            onAdd={() => setCreatingRegular(true)}
+          />
+        )}
+        {!(loadError && !loaded) && plainTasks.length > 0 && (
+          <div className={`group tint c-${list.color}`}>
+            <ul>
+              {active.filter((t) => !t.repeat).map((t) => (
+                <TaskRow
+                  key={t.id}
+                  task={t}
+                  members={accepted}
+                  canEdit={!!canEdit}
+                  editable
+                  onToggle={() => toggle(t)}
+                  onAssign={(userId) => void assign(t, userId)}
+                  onDate={() => setDateTask(t)}
+                  onRepeat={() => setRepeatTask(t)}
+                  onEdit={() => setEditTask(t)}
+                />
+              ))}
+            </ul>
+          </div>
+        )}
+        {!(loadError && !loaded) && (
+          <DoneFold key={id} listId={id} color={list.color} tasks={folded} today={today} members={accepted} canEdit={!!canEdit} onToggle={toggle} onEdit={setEditTask} />
+        )}
+        {dialogs}
+      </section>
+    )
+  }
+
+  const cover = list.cover
+  const coverLabel = cover
+    ? cover.kind === 'preset'
+      ? (COVERS[cover.preset]?.[0] ?? 'Созвездие')
+      : 'Обложка'
+    : shared
+      ? 'Общий список'
+      : 'Личный список'
+
+  const filterTitle =
+    filter === 'all'
+      ? `Все задачи (${tasks.length})`
+      : filter === 'active'
+        ? `Активные (${openTasks.length})`
+        : `Выполненные (${doneTasksAll.length})`
+
+  const progressText = loaded
+    ? [
+        plainTasks.length > 0 || repeating === 0 ? `${done} из ${plainTasks.length} выполнено` : '',
+        repeating > 0 ? `повторяющихся: ${repeating}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : ''
+
+  const renderTaskRow = (t: Task, isDoneTab = false) => (
+    <TaskRow
+      key={t.id}
+      task={t}
+      members={accepted}
+      canEdit={!!canEdit}
+      editable={!isDoneTab}
+      hideDate={isDoneTab}
+      extraMeta={isDoneTab ? doneLabel(t, today) : undefined}
+      periodNote={!isDoneTab && list.sched.type === 'period' && !t.date && inSched(list.sched, today) ? `до ${fmtD(list.sched.to!)}` : undefined}
+      onToggle={() => toggle(t)}
+      onAssign={(userId) => void assign(t, userId)}
+      onDate={() => setDateTask(t)}
+      onRepeat={() => setRepeatTask(t)}
+      onEdit={() => setEditTask(t)}
+    />
+  )
+
+  return (
+    <section className={`ld-console c-${list.color}`}>
+      <div className="ld-top">
+        <TransitionLink to="/lists" className="back ld-back" restoreScroll><IconBack />Все списки</TransitionLink>
+        <span className="ld-hud-mode">
+          <span>РЕЖИМ //</span>
+          <strong>{filterTitle}</strong>
+        </span>
+      </div>
+
+      {failed}
+
+      <div className="ld-grid">
+        {/* Левая колонка: карточка-паспорт списка */}
+        <aside className="ld-passport" aria-label="Паспорт списка">
+          <div className={cover ? 'ld-hero has-cover' : 'ld-hero'}>
+            {cover && (
+              <img
+                className="ld-hero-img"
+                src={coverSrc(cover)}
+                alt=""
+                draggable={false}
+                style={{ objectPosition: `${cover.x}% ${cover.y}%`, transform: `scale(${cover.zoom})`, transformOrigin: `${cover.x}% ${cover.y}%` }}
+              />
+            )}
+            <div className="ld-hero-scrim" aria-hidden="true" />
+            <div className="ld-hero-in">
+              <div className="ld-hud-tag">
+                <i className="ld-hud-dot" aria-hidden="true" />
+                <span>{coverLabel}</span>
+              </div>
+              <h1 className="ld-title">
+                <Mark name={list.icon} color={list.color} className="mrk-h" />
+                <span>{list.name}</span>
+              </h1>
+              <div className="ld-hero-meta">
+                <span>{shared ? <IconUsers /> : <IconLock />}{shared ? 'Общий' : 'Личный'}</span>
+                <span>{list.is_owner ? 'Вы владелец' : canEdit ? 'Вы можете менять' : 'Только просмотр'}</span>
+                {sched && <span><IconCalendar />{sched}</span>}
+              </div>
+            </div>
+          </div>
+
+          <div className="ld-pbody">
+            <div className="ld-prog-block">
+              <div className="ld-kpi">
+                <span className="ld-kpi-txt">{progressText}</span>
+                {loaded && plainTasks.length > 0 && (
+                  <span key={ledAnim.seq} className={ledAnim.dir ? `ld-kpi-pct bump-${ledAnim.dir}` : 'ld-kpi-pct'}>
+                    {pct}%
+                  </span>
+                )}
+              </div>
+              <div
+                className={ledAnim.full ? 'ld-led just-full' : ledAnim.dir === 'up' ? 'ld-led just-up' : 'ld-led'}
+                role="progressbar"
+                aria-label="Прогресс выполнения списка"
+                aria-valuenow={pct}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div className="ld-led-dots">
+                  {Array.from({ length: 20 }, (_, i) => {
+                    const isOn = i < lit
+                    const isLead = isOn && i === lit - 1 && lit < 20
+                    const isJustOn = ledAnim.dir === 'up' && isOn && i >= ledAnim.from && i < ledAnim.to
+                    const delayMs = ledAnim.full
+                      ? i * 24
+                      : isJustOn
+                        ? (i - ledAnim.from) * 45
+                        : 0
+                    const cls = [
+                      'ld-pip',
+                      isOn ? 'on' : '',
+                      isLead ? 'lead' : '',
+                      isJustOn ? 'just-on' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                    return (
+                      <span
+                        key={i}
+                        className={cls}
+                        style={
+                          {
+                            '--pip-c': LED_PALETTE[Math.min(3, Math.floor(i / 5))],
+                            '--pip-d': `${delayMs}ms`,
+                          } as CSSProperties
+                        }
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="ld-sec">
+              <div className="ld-sec-lbl">
+                <span>Фильтр</span>
+                <span>{openTasks.length} актив.</span>
+              </div>
+              <div className="ld-filters" role="tablist" aria-label="Фильтр задач">
+                <button type="button" role="tab" className="ld-fbtn" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>
+                  <span className="ld-fbtn-l"><i className="ld-fdot" aria-hidden="true" /><span>Все</span></span>
+                  <span className="ld-fcnt">{tasks.length}</span>
+                </button>
+                <button type="button" role="tab" className="ld-fbtn" aria-selected={filter === 'active'} onClick={() => setFilter('active')}>
+                  <span className="ld-fbtn-l"><i className="ld-fdot" aria-hidden="true" /><span>Активные</span></span>
+                  <span className="ld-fcnt">{openTasks.length}</span>
+                </button>
+                <button type="button" role="tab" className="ld-fbtn" aria-selected={filter === 'done'} onClick={() => setFilter('done')}>
+                  <span className="ld-fbtn-l"><i className="ld-fdot" aria-hidden="true" /><span>Выполненные</span></span>
+                  <span className="ld-fcnt">{doneTasksAll.length}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="ld-sec">
+              <div className="ld-sec-lbl">
+                <span>Участники</span>
+                <span>{members.length}</span>
+              </div>
+              <ul className="ld-members">
+                {members.map((m) => {
+                  const isOwner = m.user_id === list.owner_id
+                  const roleLabel = isOwner
+                    ? 'Владелец'
+                    : m.status === 'pending'
+                      ? 'Ждёт ответа'
+                      : m.role === 'edit'
+                        ? 'Может менять'
+                        : 'Только смотрит'
+                  return (
+                    <li key={m.user_id} className="ld-mrow">
+                      <MemberAvatar m={m} size={28} />
+                      <div className="ld-minfo">
+                        <span className="ld-mname">{m.display_name}{m.user_id === me.id ? ' (вы)' : ''}</span>
+                        <span className="ld-mrole">{roleLabel}</span>
+                      </div>
+                      {list.is_owner && !isOwner && (
+                        <div className="ld-macts">
+                          {m.status === 'ok' && (
+                            <button
+                              type="button"
+                              className="ld-ico-btn"
+                              onClick={() => setRole(m.user_id, m.role === 'edit' ? 'view' : 'edit')}
+                              title={m.role === 'edit' ? 'Сделать только просмотр' : 'Разрешить менять'}
+                              aria-label={m.role === 'edit' ? `Только смотреть: ${m.display_name}` : `Разрешить менять: ${m.display_name}`}
+                            >
+                              {m.role === 'edit' ? <IconEye /> : <IconEdit />}
+                            </button>
+                          )}
+                          <ConfirmButton
+                            onConfirm={() => kick(m.user_id)}
+                            confirmLabel="Точно?"
+                            className="ld-ico-btn danger"
+                            ariaLabel={m.status === 'ok' ? `Убрать: ${m.display_name}` : `Отозвать: ${m.display_name}`}
+                            title={m.status === 'ok' ? 'Убрать участника' : 'Отозвать приглашение'}
+                          >
+                            <IconCross />
+                          </ConfirmButton>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+
+            <div className="ld-foot-acts">
+              <div className="ld-ico-grp">
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="ld-ico-btn"
+                    onClick={() => setDialog('sched')}
+                    aria-label={sched ? 'Изменить срок' : 'Назначить срок'}
+                    title={sched ? `Срок: ${sched}` : 'Назначить срок'}
+                  >
+                    <IconCalendar />
+                  </button>
+                )}
+                {list.is_owner && (
+                  <>
+                    <button type="button" className="ld-ico-btn" onClick={() => setDialog('look')} aria-label="Оформление" title="Оформление">
+                      <IconImage />
+                    </button>
+                    <button
+                      type="button"
+                      className="ld-ico-btn"
+                      onClick={() => setDialog('invite')}
+                      aria-label={shared ? 'Пригласить' : 'Поделиться списком'}
+                      title={shared ? 'Пригласить' : 'Поделиться списком'}
+                    >
+                      <IconShare />
+                    </button>
+                    <button type="button" className="ld-ico-btn" onClick={() => setDialog('edit')} aria-label="Переименовать" title="Переименовать">
+                      <IconEdit />
+                    </button>
+                  </>
+                )}
+              </div>
+              {list.is_owner ? (
+                <ConfirmButton
+                  onConfirm={remove}
+                  confirmLabel="Удалить?"
+                  className="ld-ico-btn danger"
+                  ariaLabel="Удалить список"
+                  title="Удалить список"
+                >
+                  <IconTrash />
+                </ConfirmButton>
+              ) : (
+                <ConfirmButton
+                  onConfirm={() => kick(me.id, true)}
+                  confirmLabel="Выйти?"
+                  className="ld-ico-btn danger"
+                  ariaLabel="Выйти из списка"
+                  title="Выйти из списка"
+                >
+                  Выйти
+                </ConfirmButton>
+              )}
+            </div>
+          </div>
+        </aside>
+
+        {/* Правая колонка: широкая лента задач */}
+        <div className="ld-main">
+          <div className={`ld-panel c-${list.color}`}>
+            {canEdit ? (
+              <form className="ld-add" onSubmit={add}>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Добавить задачу"
+                  aria-label="Новая задача"
+                  maxLength={200}
+                />
+                <button type="submit" className="ld-add-btn" aria-label="Добавить" disabled={adding || !title.trim()}>
+                  <IconPlus />
+                </button>
+              </form>
+            ) : (
+              <div className="note tint c-sky" style={{ marginTop: 0 }}>Вы можете смотреть этот список, но не менять.</div>
+            )}
+
+            {!(loadError && !loaded) && (
+              <>
+                {filter === 'all' && (
+                  <>
+                    <ul className="ld-tasks">
+                      {active.map((t) => renderTaskRow(t, false))}
+                      {loaded && tasks.length === 0 && <li className="empty">Здесь пока пусто. {canEdit ? 'Добавьте первую задачу.' : ''}</li>}
+                      {loaded && tasks.length > 0 && active.length === 0 && <li className="empty">Всё сделано. {canEdit ? 'Добавьте новую задачу.' : ''}</li>}
+                    </ul>
+                    <DoneFold key={id} listId={id} color={list.color} tasks={folded} today={today} members={accepted} canEdit={!!canEdit} onToggle={toggle} onEdit={setEditTask} />
+                  </>
+                )}
+                {filter === 'active' && (
+                  <ul className="ld-tasks">
+                    {openTasks.map((t) => renderTaskRow(t, false))}
+                    {loaded && openTasks.length === 0 && <li className="empty">Активных задач нет.</li>}
+                  </ul>
+                )}
+                {filter === 'done' && (
+                  <ul className="ld-tasks ld-done-tab">
+                    {doneTasksAll.map((t) => renderTaskRow(t, true))}
+                    {loaded && doneTasksAll.length === 0 && <li className="empty">Выполненных задач пока нет.</li>}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {dialogs}
     </section>
   )
 }

@@ -7,7 +7,8 @@ import { kReact } from '../kiki/runtime'
 import { isoLocal } from '../lib/dates'
 import { clearPageCache, setPageCache } from '../lib/pageCache'
 import { useLists } from '../store/lists'
-import { RegularCard } from './RegularUpcoming'
+import { repeatCompact, untilCompact } from '../lib/regular'
+import { RegularCard, RegularSoon } from './RegularUpcoming'
 
 vi.mock('../kiki/runtime', () => ({ kReact: vi.fn(), kDenied: vi.fn() }))
 
@@ -134,5 +135,113 @@ describe('RegularCard', () => {
     card()
     expect(screen.queryByText('Пока нет регулярных задач')).toBeNull()
     expect(document.querySelector('.orb-panel.is-loading')).not.toBeNull()
+  })
+
+  it('компактные пиктограммы-чипы с полными расшифровками в title и HUD-тултипе (без обрезания)', async () => {
+    const monthly5: Task = {
+      ...daily(10),
+      title: 'Показания счётчиков',
+      date: plus(6),
+      occurrence: null,
+      repeat: { type: 'monthly', days: [Number(plus(6).slice(8))], every: 1, until: null },
+    }
+    vi.spyOn(api, 'get').mockResolvedValue({ data: [daily(1), monthly5] })
+    card()
+    await screen.findByText('сегодня: 1')
+
+    const first = nodes()[0]
+    const repChip = first.querySelector<HTMLElement>('.orb-chip-rep')!
+    const untilChip = first.querySelector<HTMLElement>('.orb-chip-until')!
+    expect(repChip.querySelector('.orb-chip-txt')!.textContent).toBe('1д')
+    expect(repChip.getAttribute('title')).toBe('Каждый день')
+    expect(repChip.querySelector('.orb-tip')!.textContent).toBe('Каждый день')
+    expect(untilChip.querySelector('.orb-chip-txt')!.textContent).toBe('сегодня')
+    expect(untilChip.getAttribute('title')).toBe('Запланировано на сегодня — нажмите, чтобы отметить')
+    expect(untilChip.querySelector('.orb-tip')!.textContent).toBe('Запланировано на сегодня — нажмите, чтобы отметить')
+
+    const css = (await readRegularCss()).replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css.match(/\.orb-panel \{[^}]*\}/)![0]).toMatch(/overflow:\s*visible/)
+    expect(css.match(/\.orb-meta \{[^}]*\}/)![0]).not.toMatch(/ellipsis|overflow:\s*hidden/)
+  })
+})
+
+describe('RegularSoon', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    clearPageCache()
+    vi.clearAllMocks()
+    useLists.setState({ lists: [regular], loaded: true })
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('рендерится в космическом таймлайне .orb-panel с до 5 ближайших задач (кроме сегодня) и ссылкой «Все»', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: [every(1, 'Сегодняшняя', 7, 0), every(2, 'Полить цветы', 2, 1), every(3, 'Оплатить счёт', 3, 2)],
+    })
+    render(<MemoryRouter><RegularSoon /></MemoryRouter>)
+    expect(await screen.findByText('Ближайшие регулярные')).toBeInTheDocument()
+    expect(document.querySelector('.orb-panel.orb-soon')).not.toBeNull()
+    expect(document.querySelector('.rg-card')).toBeNull()
+
+    const link = screen.getByRole('link', { name: 'Все регулярные задачи' })
+    expect(link).toHaveAttribute('href', '/lists/9')
+
+    const soonNodes = nodes()
+    expect(soonNodes.length).toBeGreaterThan(0)
+    expect(soonNodes.length).toBeLessThanOrEqual(5)
+    expect(soonNodes.some((n) => n.querySelector('.orb-node-title')?.textContent === 'Сегодняшняя')).toBe(false)
+
+    const first = soonNodes[0]
+    expect(first.querySelector('.orb-chip-rep .orb-chip-txt')!.textContent).toBe('2д')
+    expect(first.querySelector('.orb-chip-rep')!.getAttribute('title')).toBe('Каждые 2 дня')
+    expect(first.querySelector('.orb-chip-until .orb-chip-txt')!.textContent).toBe('+1д')
+    expect(first.querySelector('.orb-chip-until')!.getAttribute('title')).toMatch(/^Завтра, /)
+  })
+
+  it('возвращает null, если нет ближайших будущих задач или нет регулярного списка', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: [every(1, 'Только сегодня', 30, 0)] })
+    const { container } = render(<MemoryRouter><RegularSoon /></MemoryRouter>)
+    await act(async () => { await Promise.resolve() })
+    expect(container.firstChild).toBeNull()
+  })
+
+  it('использует pageCache для мгновенного отображения без мигания', () => {
+    setPageCache(`regular:9:${isoLocal()}`, [every(2, 'Кэшированная', 3, 1)])
+    vi.spyOn(api, 'get').mockReturnValue(new Promise(() => {}))
+    render(<MemoryRouter><RegularSoon /></MemoryRouter>)
+    expect(screen.getByText('Ближайшие регулярные')).toBeInTheDocument()
+    expect(screen.getAllByText('Кэшированная').length).toBeGreaterThan(0)
+  })
+})
+
+describe('repeatCompact & untilCompact', () => {
+  it('repeatCompact возвращает короткий код и полную расшифровку для всех типов правил', () => {
+    expect(repeatCompact({ type: 'interval', days: [], every: 1, until: null })).toEqual({ short: '1д', full: 'Каждый день' })
+    expect(repeatCompact({ type: 'interval', days: [], every: 3, until: null })).toEqual({ short: '3д', full: 'Каждые 3 дня' })
+    expect(repeatCompact({ type: 'weekly', days: [0, 1, 2, 3, 4, 5, 6], every: 1, until: null })).toEqual({ short: '1д', full: 'Каждый день' })
+    expect(repeatCompact({ type: 'weekly', days: [0, 1, 2, 3, 4], every: 1, until: null })).toEqual({ short: 'будни', full: 'По будням' })
+    expect(repeatCompact({ type: 'weekly', days: [0], every: 1, until: null })).toEqual({ short: 'Пн', full: 'По пн' })
+    expect(repeatCompact({ type: 'weekly', days: [0, 3], every: 1, until: null })).toEqual({ short: 'Пн, Чт', full: 'По пн, чт' })
+    expect(repeatCompact({ type: 'weekly', days: [0, 2, 4], every: 1, until: null })).toEqual({ short: '1н', full: 'По пн, ср, пт' })
+    expect(repeatCompact({ type: 'monthly', days: [5], every: 1, until: null })).toEqual({ short: '5-го', full: '5 числа каждого месяца' })
+    expect(repeatCompact({ type: 'monthly', days: [-1], every: 1, until: null })).toEqual({ short: 'посл.', full: 'В последний день месяца' })
+    expect(repeatCompact({ type: 'monthly', days: [1, 15], every: 1, until: null })).toEqual({ short: '1м', full: '1, 15 числа каждого месяца' })
+  })
+
+  it('untilCompact форматирует сегодня, готово, завтра и будущие даты', () => {
+    expect(untilCompact('2026-12-30', '2026-12-30')).toEqual({
+      short: 'сегодня',
+      full: 'Запланировано на сегодня — нажмите, чтобы отметить',
+    })
+    expect(untilCompact('2026-12-30', '2026-12-30', true)).toEqual({
+      short: 'готово',
+      full: 'Выполнено сегодня',
+    })
+    const tmr = untilCompact('2026-12-31', '2026-12-30')
+    expect(tmr.short).toBe('+1д')
+    expect(tmr.full).toMatch(/^Завтра, /)
+    const fut = untilCompact('2027-01-05', '2026-12-30')
+    expect(fut.short).toBe('+6д')
+    expect(fut.full).toMatch(/^Через 6 дней, /)
   })
 })

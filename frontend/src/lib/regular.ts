@@ -131,3 +131,47 @@ export function schedShort(r: Repeat): string {
   if (r.type === 'weekly' && plain.startsWith('по ') && !['по будням', 'по выходным'].includes(plain)) return d.map((i) => WEEKDAYS[i]).join('·')
   return plain
 }
+
+export interface CompactMeta {
+  short: string
+  full: string
+}
+
+const capFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
+
+/** Компактный код периодичности и полная расшифровка для тултипа. */
+export function repeatCompact(r: Repeat): CompactMeta {
+  const full = capFirst(repeatText(r))
+  if (r.type === 'interval') {
+    const n = Math.max(1, Math.trunc(r.every || 1))
+    return { short: `${n}д`, full }
+  }
+  if (r.type === 'weekly') {
+    const d = Array.from(new Set(r.days)).sort((a, b) => a - b)
+    if (d.length === 7) return { short: '1д', full }
+    if (d.length === 5 && d.every((v, i) => v === i)) return { short: 'будни', full }
+    if (d.length === 1) return { short: capFirst(WEEKDAYS[d[0]] ?? '1н'), full }
+    if (d.length === 2) return { short: `${capFirst(WEEKDAYS[d[0]] ?? '')}, ${capFirst(WEEKDAYS[d[1]] ?? '')}`, full }
+    return { short: '1н', full }
+  }
+  const nums = Array.from(new Set(r.days.filter((x) => x > 0))).sort((a, b) => a - b)
+  const last = r.days.includes(-1)
+  if (nums.length === 1 && !last) return { short: `${nums[0]}-го`, full }
+  if (nums.length === 0 && last) return { short: 'посл.', full }
+  return { short: '1м', full }
+}
+
+/** Компактный отсчёт до даты повтора и полная расшифровка для тултипа. */
+export function untilCompact(date: string, today: string, done = false, canEdit = true): CompactMeta {
+  const n = daysUntil(date, today)
+  if (n <= 0) {
+    if (done) return { short: 'готово', full: 'Выполнено сегодня' }
+    return {
+      short: 'сегодня',
+      full: canEdit ? 'Запланировано на сегодня — нажмите, чтобы отметить' : 'Запланировано на сегодня (только просмотр)',
+    }
+  }
+  const dStr = shortDate(date)
+  if (n === 1) return { short: '+1д', full: `Завтра, ${dStr}` }
+  return { short: `+${n}д`, full: `Через ${n} ${daysWord(n)}, ${dStr}` }
+}

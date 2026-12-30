@@ -4,7 +4,7 @@ import type { Task } from '../api/types'
 import { kDenied, kReact } from '../kiki/runtime'
 import { isoLocal, parseIso } from '../lib/dates'
 import { getPageCache, setPageCache } from '../lib/pageCache'
-import { dayLabel, daysUntil, nextRegular, regularInWindow, ruleColor, schedShort, untilLabel, upcomingRegular } from '../lib/regular'
+import { daysUntil, nextRegular, regularInWindow, repeatCompact, ruleColor, untilCompact, upcomingRegular } from '../lib/regular'
 import { useLists } from '../store/lists'
 import { useUi } from '../store/ui'
 import { IconPlus, IconRepeat } from './Icons'
@@ -23,6 +23,35 @@ const OrbArrow = () => (
   </svg>
 )
 
+const ChipRepeatIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M12.5 5A4.8 4.8 0 0 0 3.7 5.5" />
+    <path d="M12.5 2.5V5H10" />
+    <path d="M3.5 11a4.8 4.8 0 0 0 8.8-.5" />
+    <path d="M3.5 13.5V11H6" />
+  </svg>
+)
+
+const ChipTimerIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8.5" r="5.5" />
+    <path d="M8 5.8v2.9l2 1.2" />
+    <path d="M6.3 1.5h3.4" />
+  </svg>
+)
+
+const ChipDoneIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="m3.5 8.5 3 3 6-6.5" />
+  </svg>
+)
+
+const ChipTodayIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M8 2.2 9.4 6.6 13.8 8 9.4 9.4 8 13.8 6.6 9.4 2.2 8 6.6 6.6Z" />
+  </svg>
+)
+
 /** «15 дек» без точки сокращения. */
 function dayMonth(iso: string): string {
   return parseIso(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace(/\.$/, '')
@@ -36,6 +65,49 @@ function nodeDateLabel(iso: string, todayIso: string, done: boolean): string {
   const wd = parseIso(iso).toLocaleDateString('ru-RU', { weekday: 'short' }).replace(/\.$/, '')
   const wdCap = wd ? wd[0].toUpperCase() + wd.slice(1) : ''
   return `${wdCap} · ${dayMonth(iso)}`
+}
+
+/** Компактная строка из 2 пиктограмм-чипов (периодичность + отсчёт) с HUD-тултипами при наведении. */
+function OrbNodeMeta({
+  task,
+  date,
+  today,
+  done = false,
+  canEdit = true,
+  inButton = false,
+}: {
+  task: Task
+  date: string
+  today: string
+  done?: boolean
+  canEdit?: boolean
+  inButton?: boolean
+}) {
+  const rep = task.repeat ? repeatCompact(task.repeat) : null
+  const until = untilCompact(date, today, done, canEdit)
+  const isToday = date === today
+  const chipTab = inButton ? undefined : 0
+
+  return (
+    <span className="orb-meta">
+      {rep && (
+        <span className="orb-chip orb-chip-rep" title={rep.full} tabIndex={chipTab}>
+          <ChipRepeatIcon />
+          <span className="orb-chip-txt">{rep.short}</span>
+          <span className="orb-tip" role="tooltip">{rep.full}</span>
+        </span>
+      )}
+      <span
+        className={`orb-chip orb-chip-until${done ? ' is-done' : isToday ? ' is-now' : ''}`}
+        title={until.full}
+        tabIndex={chipTab}
+      >
+        {done ? <ChipDoneIcon /> : isToday ? <ChipTodayIcon /> : <ChipTimerIcon />}
+        <span className="orb-chip-txt">{until.short}</span>
+        <span className="orb-tip" role="tooltip">{until.full}</span>
+      </span>
+    </span>
+  )
 }
 
 /** Регулярные задачи и их ближайшие повторения с in-memory кэшированием (без скачка при возврате на страницу). */
@@ -231,7 +303,6 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
           const done = now && isDone(h.task)
           const key = `${h.task.id}-${h.date}`
           const color = ruleColor(h.task.id)
-          const ruleLabel = h.task.repeat ? schedShort(h.task.repeat) : ''
 
           if (now) {
             return (
@@ -251,10 +322,7 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
                   </span>
                 </span>
                 <span className="orb-node-title">{h.task.title}</span>
-                <span className="orb-node-sub">
-                  {ruleLabel ? `${ruleLabel} · ` : ''}
-                  {done ? 'выполнено' : canEdit ? 'в 1 клик' : 'просмотр'}
-                </span>
+                <OrbNodeMeta task={h.task} date={h.date} today={today} done={done} canEdit={canEdit} inButton />
               </button>
             )
           }
@@ -266,10 +334,7 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
                 <span className="orb-pip-future" aria-hidden="true" />
               </div>
               <div className="orb-node-title">{h.task.title}</div>
-              <div className="orb-node-sub">
-                {ruleLabel ? `${ruleLabel} · ` : ''}
-                {untilLabel(h.date, today)}
-              </div>
+              <OrbNodeMeta task={h.task} date={h.date} today={today} />
             </div>
           )
         })}
@@ -278,27 +343,46 @@ export function RegularCard({ onOpen }: { onOpen: () => void }) {
   )
 }
 
-/** Блок главного экрана: что повторится в ближайшие дни, кроме сегодняшнего (оно и так в списках дел). */
+/** Блок главного экрана («Сегодня»): ближайшие повторы (кроме сегодняшних) в стиле космического таймлайна. */
 export function RegularSoon({ today: day }: { today?: string } = {}) {
   const { list, hits, today } = useRegular(7, 12, day)
   const soon = hits.filter((h) => h.date !== today).slice(0, 5)
   if (!list || soon.length === 0) return null
+
   return (
-    <div className="rg-card tint c-butter rg-soon">
-      <div className="rg-head">
-        <h2>
-          <IconRepeat /> Ближайшие регулярные
-        </h2>
-        <TransitionLink className="mini" to={`/lists/${list.id}`}>Все</TransitionLink>
+    <div className="orb-panel orb-soon">
+      <div className="orb-dm" aria-hidden="true" />
+      <div className="orb-head">
+        <div className="orb-head-left">
+          <h2><IconRepeat /><span>Ближайшие регулярные</span></h2>
+        </div>
+        <TransitionLink className="orb-action" to={`/lists/${list.id}`} aria-label="Все регулярные задачи">
+          <span>Все</span>
+          <OrbArrow />
+        </TransitionLink>
       </div>
-      <ul className="rg-next">
-        {soon.map((h) => (
-          <li key={`${h.task.id}-${h.date}`}>
-            <span className="rg-day">{dayLabel(h.date, today)}</span>
-            <span className="rg-title">{h.task.title}</span>
-          </li>
-        ))}
-      </ul>
+      <div
+        className="orb-track no-today"
+        style={{ '--orb-cols': soon.length } as CSSProperties}
+        role="list"
+        aria-label="Ближайшие регулярные задачи"
+      >
+        <span className="orb-line" aria-hidden="true" />
+        {soon.map((h) => {
+          const key = `${h.task.id}-${h.date}`
+          const color = ruleColor(h.task.id)
+          return (
+            <div key={key} className={`orb-node c-${color}`} role="listitem">
+              <span className="orb-node-date">{nodeDateLabel(h.date, today, false)}</span>
+              <div className="orb-marker-row">
+                <span className="orb-pip-future" aria-hidden="true" />
+              </div>
+              <div className="orb-node-title">{h.task.title}</div>
+              <OrbNodeMeta task={h.task} date={h.date} today={today} />
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

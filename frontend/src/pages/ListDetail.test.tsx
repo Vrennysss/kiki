@@ -17,10 +17,10 @@ const task: Task = { id: 1, list_id: 5, title: 'Хлеб', note: '', done: false
 const netError = () => new AxiosError('net', 'ERR_NETWORK')
 const httpError = (status: number, data: unknown = {}) => new AxiosError('x', 'ERR', undefined, undefined, { status, data } as AxiosResponse)
 
-function mockLoad() {
+function mockLoad(tasks: Task[] = [task]) {
   return vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
     if (url === '/lists/5/') return { data: list }
-    if (url === '/lists/5/tasks/') return { data: [task] }
+    if (url === '/lists/5/tasks/') return { data: tasks }
     throw httpError(404)
   })
 }
@@ -107,5 +107,23 @@ describe('ListDetail', () => {
     expect(patch).toHaveBeenCalledOnce()
     expect(toast).toHaveBeenCalledWith('Дата позже конца повтора')
     expect(screen.getByRole('heading', { name: 'Срок задачи' })).toBeInTheDocument()
+  })
+
+  it('паспорт списка показывает LED-прогресс, блок «Участники» и фильтрует задачи по вкладкам', async () => {
+    const doneTask: Task = { ...task, id: 2, title: 'Сыр', done: true, done_at: null }
+    mockLoad([task, doneTask])
+    renderPage()
+    await screen.findByText('Хлеб')
+    expect(screen.getByText('Участники')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Прогресс выполнения списка' })).toHaveAttribute('aria-valuenow', '50')
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('tab', { name: /Активные/ }))
+    expect(screen.getByText('Хлеб')).toBeInTheDocument()
+    expect(screen.queryByText('Сыр')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: /Выполненные/ }))
+    expect(screen.getByText('Сыр')).toBeInTheDocument()
+    expect(screen.queryByText('Хлеб')).not.toBeInTheDocument()
   })
 })

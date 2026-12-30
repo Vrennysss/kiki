@@ -32,19 +32,39 @@ describe('TaskRow', () => {
     expect(chk).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('клики вызывают свои обработчики', async () => {
+  it('клики вызывают свои обработчики, а исполнитель выбирается из выпадающего списка', async () => {
     const h = setup()
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: /Отметить выполненным/ }))
     await user.click(screen.getByRole('button', { name: /Изменить задачу/ }))
     await user.click(screen.getByRole('button', { name: /Срок задачи/ }))
     await user.click(screen.getByRole('button', { name: /Повторять задачу/ }))
-    await user.click(screen.getByRole('button', { name: /Назначить исполнителя/ }))
+
+    const asgBtn = screen.getByRole('button', { name: /Назначить исполнителя/ })
+    await user.click(asgBtn)
+    expect(screen.getByRole('listbox', { name: /Исполнитель задачи/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Не назначен' })).toHaveAttribute('aria-selected', 'true')
+    await user.click(screen.getByRole('option', { name: 'Боря' }))
+
     expect(h.onToggle).toHaveBeenCalledOnce()
     expect(h.onEdit).toHaveBeenCalledOnce()
     expect(h.onDate).toHaveBeenCalledOnce()
     expect(h.onRepeat).toHaveBeenCalledOnce()
-    expect(h.onAssign).toHaveBeenCalledOnce()
+    expect(h.onAssign).toHaveBeenCalledWith(2)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('повторный выбор «Не назначен» снимает исполнителя, а Escape закрывает меню', async () => {
+    const h = setup({ ...task, assignee_id: 1 })
+    const user = userEvent.setup()
+    const asgBtn = screen.getByRole('button', { name: /Назначить исполнителя/ })
+    await user.click(asgBtn)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+    await user.click(asgBtn)
+    await user.click(screen.getByRole('option', { name: 'Не назначен' }))
+    expect(h.onAssign).toHaveBeenCalledWith(null)
   })
 
   it('без права менять кнопок правки нет', () => {
