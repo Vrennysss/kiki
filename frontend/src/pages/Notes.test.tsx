@@ -428,10 +428,10 @@ describe('Notes: архив и корзина', () => {
       data: mkResp([hdrNote, bgNote], { active: 2, archive: 0, trash: 0 }),
     }))
     const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
-      data: mkNote(12, { title: 'Новая заметка', body: '', cover_preset: 'galaxy', cover_layout: 'bg' }),
+      data: mkNote(12, { title: 'Новая заметка', body: '', cover_preset: 'spiral', cover_layout: 'bg' }),
     })
     const patchSpy = vi.spyOn(api, 'patch').mockResolvedValue({
-      data: mkNote(11, { title: 'Звёздный дневник', cover_preset: 'galaxy', cover_layout: 'bg' }),
+      data: mkNote(11, { title: 'Звёздный дневник', cover_preset: 'spiral', cover_layout: 'bg' }),
     })
 
     render(<Notes />)
@@ -461,13 +461,13 @@ describe('Notes: архив и корзина', () => {
     await user.click(dlg.getByText('Оформление'))
     expect(fold).toHaveAttribute('open')
     expect(dlg.queryByRole('group', { name: 'Расположение обложки' })).not.toBeInTheDocument()
-    await user.click(dlg.getByRole('button', { name: 'Спиральная галактика' }))
+    await user.click(dlg.getByRole('button', { name: 'Спираль' }))
     await user.click(dlg.getByRole('button', { name: 'Сохранить' }))
     await waitFor(() =>
       expect(patchSpy).toHaveBeenCalledWith(
         '/notes/11/',
         expect.objectContaining({
-          cover_preset: 'galaxy',
+          cover_preset: 'spiral',
           cover_layout: 'bg',
         }),
       ),

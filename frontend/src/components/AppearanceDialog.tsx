@@ -4,6 +4,7 @@ import { SPACE_COLORS, type Cover, type CoverLayout, type SpaceColor, type TaskL
 import { COVERS, COVER_LAYOUTS, PATTERNS, PATTERN_KEYS, TASK_COVER_KEYS, TILE_SIZES, patternVars, presetUri } from '../lib/appearance'
 import { prepareImage } from '../lib/wish'
 import { useLists } from '../store/lists'
+import { useUi } from '../store/ui'
 import { Dialog } from './Dialog'
 import { ListTile } from './ListTile'
 import { MarkPicker } from './Mark'
@@ -58,6 +59,7 @@ export function AppearanceDialog<T extends StyleableTile = TaskList>({
   bgOnly = true,
 }: Props<T>) {
   const upsert = useLists((s) => s.upsert)
+  const theme = useUi((s) => s.theme)
   const [tab, setTab] = useState<Tab>('color')
   const [color, setColor] = useState<SpaceColor>('lilac')
   const [icon, setIcon] = useState('')
@@ -195,7 +197,7 @@ export function AppearanceDialog<T extends StyleableTile = TaskList>({
                 <button type="button" className={`none${!cover ? ' on' : ''}`} aria-pressed={!cover} onClick={() => { setFile(null); setCover(null) }}>Без обложки</button>
                 {coverKeys.map((k) => (
                   <button key={k} type="button" className={cover?.kind === 'preset' && cover.preset === k ? 'on' : ''} aria-pressed={cover?.kind === 'preset' && cover.preset === k} aria-label={COVERS[k][0]} title={COVERS[k][0]} onClick={() => pickPreset(k)}>
-                    <img src={presetUri(k)} alt="" />
+                    <img src={presetUri(k, theme)} alt="" />
                   </button>
                 ))}
               </div>
@@ -292,7 +294,7 @@ export function AppearanceDialog<T extends StyleableTile = TaskList>({
                     <button type="button" className={`none${!cover ? ' on' : ''}`} aria-pressed={!cover} onClick={() => { setFile(null); setCover(null) }}>Без обложки</button>
                     {coverKeys.map((k) => (
                       <button key={k} type="button" className={cover?.kind === 'preset' && cover.preset === k ? 'on' : ''} aria-pressed={cover?.kind === 'preset' && cover.preset === k} aria-label={COVERS[k][0]} title={COVERS[k][0]} onClick={() => pickPreset(k)}>
-                        <img src={presetUri(k)} alt="" />
+                        <img src={presetUri(k, theme)} alt="" />
                       </button>
                     ))}
                   </div>

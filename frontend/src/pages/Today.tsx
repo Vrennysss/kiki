@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api, errText } from '../api/client'
 import type { CalEvent, Note, NotesResponse, SpaceColor, Task, TaskList, TodayResponse } from '../api/types'
 import { IconCheck, IconPlus } from '../components/Icons'
+import { ListFormDialog } from '../components/ListFormDialog'
 import { ListTile } from '../components/ListTile'
 import { NoteDialog } from '../components/NoteDialog'
 import { RegularSoon } from '../components/RegularUpcoming'
@@ -45,6 +46,12 @@ const PERSONAL = 'Личное'
 const PIP_COUNT = 20
 const WEEKDAYS = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'] as const
 const TILT = [-1.2, 1, -0.7, 1.1]
+
+const SmallPlusIcon = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M8 3.25v9.5M3.25 8h9.5" />
+  </svg>
+)
 
 function eventTimeLabel(ev: CalEvent, todayDate: Date): string {
   const [first, last] = eventDays(ev)
@@ -124,7 +131,8 @@ export function Today() {
   const [eventsLoaded, setEventsLoaded] = useState(() => getPageCache<CalEvent[]>(`today:events:${monthKey}`) !== undefined)
   const [notesData, setNotesData] = useState<NotesResponse | null>(() => getPageCache<NotesResponse>('today:notes') ?? null)
   const [notesLoaded, setNotesLoaded] = useState(() => getPageCache<NotesResponse>('today:notes') !== undefined)
-  const [openNote, setOpenNote] = useState<Note | null>(null)
+  const [newListOpen, setNewListOpen] = useState(false)
+  const [noteModal, setNoteModal] = useState<{ open: boolean; note: Note | null }>({ open: false, note: null })
   const [title, setTitle] = useState('')
   const [adding, setAdding] = useState(false)
   const addingRef = useRef(false)
@@ -182,7 +190,7 @@ export function Today() {
     return () => {
       alive = false
     }
-  }, [monthStart])
+  }, [monthStart, monthKey])
 
   useEffect(() => {
     void loadNotes()
@@ -212,6 +220,26 @@ export function Today() {
     const gridTo = weeks[weeks.length - 1][6]
     return daySpans(visibleEvents, calendars, gridFrom, gridTo)
   }, [visibleEvents, calendars, weeks])
+
+  /** Бесшовные полосы многодневных событий по строкам сетки мини-календаря. */
+  const spanBands = useMemo(() => {
+    const out: { key: string; row: number; start: number; end: number; color: SpaceColor }[] = []
+    weeks.forEach((week, r) => {
+      let c = 0
+      while (c < 7) {
+        const sp = spans.get(isoLocal(week[c]))?.[0]
+        if (!sp) {
+          c++
+          continue
+        }
+        const start = c + 1
+        const { id, color } = sp
+        while (c < 7 && spans.get(isoLocal(week[c]))?.[0]?.id === id) c++
+        out.push({ key: `band-${r}-${start}-${id}`, row: r + 2, start, end: c + 1, color })
+      }
+    })
+    return out
+  }, [weeks, spans])
 
   const dotColors = useMemo(() => {
     const map = new Map<string, SpaceColor>()
@@ -391,18 +419,9 @@ export function Today() {
               aria-label="Прогресс дня"
             >
               <div className="dm-prog-dots" aria-hidden="true">
-                {Array.from({ length: PIP_COUNT }, (_, idx) => {
-                  const on = idx < litPips
-                  const lead = on && idx === litPips - 1 && litPips < PIP_COUNT
-                  const mix = Math.round((idx / (PIP_COUNT - 1)) * 100)
-                  return (
-                    <span
-                      key={idx}
-                      className={`dm-pip${on ? ' on' : ''}${lead ? ' lead' : ''}`}
-                      style={{ ['--pip-c' as string]: `color-mix(in srgb, var(--sky) ${mix}%, var(--mint))` }}
-                    />
-                  )
-                })}
+                {Array.from({ length: PIP_COUNT }, (_, idx) => (
+                  <span key={idx} className={`dm-pip${idx < litPips ? ' on' : ''}`} />
+                ))}
               </div>
               <span className="dm-prog-pct" aria-hidden="true">
                 {percent}%
@@ -439,9 +458,9 @@ export function Today() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Добавить дело на сегодня…"
-                  aria-label="Новое дело"
-                  maxLength={200}
-                />
+                aria-label="Новое дело"
+                maxLength={200}
+              />
               <button type="submit" aria-label="Добавить" disabled={adding || !title.trim()}>
                 <IconPlus />
               </button>
@@ -502,17 +521,29 @@ export function Today() {
         <section className="panel" aria-label="Календарь и ближайшие события">
           <div className="ph">
             <h2>{monthName(todayDate)}</h2>
-            <TransitionLink className="mini" to="/calendar">
-              Календарь
+            <TransitionLink className="sec-action" to="/calendar">
+              Календарь <span className="arr" aria-hidden="true">→</span>
             </TransitionLink>
           </div>
           <div className="mcal" aria-label={`Мини-календарь: ${monthName(todayDate)}`}>
-            {WEEKDAYS.map((w) => (
-              <span key={w} className="wd">
+            {WEEKDAYS.map((w, idx) => (
+              <span key={w} className="wd" style={{ gridRow: 1, gridColumn: idx + 1 }}>
                 {w}
               </span>
             ))}
-            {weeks.flatMap((week) =>
+            {spanBands.map((b) => (
+              <span
+                key={b.key}
+                className="mcal-span-band"
+                style={{
+                  gridRow: b.row,
+                  gridColumn: `${b.start} / ${b.end}`,
+                  ['--sc' as string]: `var(--${b.color})`,
+                }}
+                aria-hidden="true"
+              />
+            ))}
+            {weeks.flatMap((week, r) =>
               week.map((d, idx) => {
                 const key = isoLocal(d)
                 const out = !sameMonth(d, todayDate)
@@ -535,7 +566,12 @@ export function Today() {
                     key={key}
                     to="/calendar"
                     className={cls}
-                    style={sp ? ({ ['--sc' as string]: `var(--${sp.color})` }) : undefined}
+                    style={{
+                      gridRow: r + 2,
+                      gridColumn: idx + 1,
+                      ...(sp ? { ['--sc' as string]: `var(--${sp.color})` } : {}),
+                    }}
+                    title={sp?.label}
                     aria-label={d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
                   >
                     <span className="dn">{d.getDate()}</span>
@@ -578,9 +614,20 @@ export function Today() {
       <div className="duo">
         <section>
           <div className="sec-h">
-            <h2>Списки задач</h2>
-            <TransitionLink className="mini" to="/lists">
-              Все списки
+            <div className="sec-title-group">
+              <h2>Списки задач</h2>
+              <button
+                type="button"
+                className="sec-add-btn"
+                aria-label="Новый список"
+                title="Новый список"
+                onClick={() => setNewListOpen(true)}
+              >
+                <SmallPlusIcon />
+              </button>
+            </div>
+            <TransitionLink className="sec-action" to="/lists">
+              Все списки <span className="arr" aria-hidden="true">→</span>
             </TransitionLink>
           </div>
           {recentLists.length > 0 ? (
@@ -596,9 +643,20 @@ export function Today() {
 
         <section>
           <div className="sec-h">
-            <h2>Заметки</h2>
-            <TransitionLink className="mini" to="/notes">
-              Все заметки
+            <div className="sec-title-group">
+              <h2>Заметки</h2>
+              <button
+                type="button"
+                className="sec-add-btn"
+                aria-label="Новая заметка"
+                title="Новая заметка"
+                onClick={() => setNoteModal({ open: true, note: null })}
+              >
+                <SmallPlusIcon />
+              </button>
+            </div>
+            <TransitionLink className="sec-action" to="/notes">
+              Все заметки <span className="arr" aria-hidden="true">→</span>
             </TransitionLink>
           </div>
           {recentNotes.length > 0 ? (
@@ -612,7 +670,7 @@ export function Today() {
                     type="button"
                     className={`paper tint c-${n.color}${cov ? ` has-cvr-${covLayout}` : ''}`}
                     style={{ ['--tilt' as string]: `${TILT[i % TILT.length]}deg` }}
-                    onClick={() => setOpenNote(n)}
+                    onClick={() => setNoteModal({ open: true, note: n })}
                     aria-label={`Заметка ${n.title || toPlain(n.body).slice(0, 30)}`}
                   >
                     {cov && (
@@ -645,10 +703,16 @@ export function Today() {
         </section>
       </div>
 
+      <ListFormDialog
+        open={newListOpen}
+        onClose={() => setNewListOpen(false)}
+        mode="create"
+      />
+
       <NoteDialog
-        open={openNote !== null}
-        onClose={() => setOpenNote(null)}
-        note={openNote}
+        open={noteModal.open}
+        onClose={() => setNoteModal({ open: false, note: null })}
+        note={noteModal.note}
         knownTags={knownTags}
         trashDays={trashDays}
         onSaved={() => void loadNotes()}

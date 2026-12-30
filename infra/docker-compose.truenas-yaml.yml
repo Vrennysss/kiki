@@ -30,7 +30,7 @@ services:
       retries: 10
 
   backend:
-    image: vrenysss/kiki-backend:20261230-052018
+    image: vrenysss/kiki-backend:20261230-070738
     restart: unless-stopped
     depends_on:
       db:
@@ -69,7 +69,7 @@ services:
 
   # Рассылает напоминания (Web Push). Тот же образ, что и backend, но вместо веб-сервера крутится воркер.
   worker:
-    image: vrenysss/kiki-backend:20261230-052018
+    image: vrenysss/kiki-backend:20261230-070738
     restart: unless-stopped
     depends_on:
       backend:
@@ -80,7 +80,7 @@ services:
       disable: true
 
   frontend:
-    image: vrenysss/kiki-frontend:20261230-052018
+    image: vrenysss/kiki-frontend:20261230-070738
     restart: unless-stopped
     depends_on:
       - backend

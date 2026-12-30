@@ -7,6 +7,8 @@ COVER_PRESETS = [
     "observatory", "shuttle", "crystals", "quasar", "binary", "rings", "meteor",
     "orion", "cassiopeia", "ursa_major", "scorpius", "cygnus", "lyra", "draco", "pegasus",
     "leo", "taurus", "aquila", "gemini", "andromeda", "corona", "phoenix",
+    "perseus", "sagittarius", "aquarius", "libra", "crux",
+    "orbits", "horizon", "spiral", "gravity", "compass", "sail", "phases", "deepspace",
     "sea", "home", "garden", "night", "party", "books", "paws", "city", "kiki",
 ]
 COVER_LAYOUTS = ["hdr", "mark", "bg"]

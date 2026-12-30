@@ -5,6 +5,21 @@ import { occursOn, repeatText, upcoming, WEEKDAYS, type Repeat } from './repeat'
 export interface RegularHit {
   date: string
   task: Task
+  overdue?: boolean
+  daysOverdue?: number
+}
+
+export interface OverdueRegularHit extends RegularHit {
+  overdue: true
+  daysOverdue: number
+}
+
+export interface PastDeadlineOccurrence {
+  id: number
+  list_id: number
+  date: string
+  done: boolean
+  repeat?: boolean
 }
 
 /** Ближайшие повторения регулярных задач за `days` дней начиная с `fromIso` (включительно), по порядку дат. */
@@ -20,6 +35,58 @@ export function upcomingRegular(tasks: Task[], fromIso: string, days = 7, limit 
     }
   }
   return hits.sort((a, b) => a.date.localeCompare(b.date) || a.task.title.localeCompare(b.task.title, 'ru')).slice(0, limit)
+}
+
+/**
+ * Просроченные регулярные задачи до `todayIso`: берёт невыполненное прошлое вхождение из `task.occurrence`
+ * и (если переданы) из прошлых дедлайнов `/deadlines/`, оставляя по одному самому свежему просроченному вхождению на задачу.
+ */
+export function overdueRegular(
+  tasks: Task[],
+  todayIso: string,
+  pastDeadlines?: readonly PastDeadlineOccurrence[],
+  limit = 5,
+): OverdueRegularHit[] {
+  const byTask = new Map<number, { task: Task; date: string }>()
+  const taskMap = new Map<number, Task>()
+
+  for (const task of tasks) {
+    if (!task.repeat || !task.date) continue
+    taskMap.set(task.id, task)
+    if (task.occurrence && task.occurrence < todayIso && !task.done) {
+      byTask.set(task.id, { task, date: task.occurrence })
+    }
+  }
+
+  if (pastDeadlines) {
+    for (const d of pastDeadlines) {
+      if (!d.repeat || d.done || d.date >= todayIso) continue
+      const task = taskMap.get(d.id)
+      if (!task || task.list_id !== d.list_id || !task.date || d.date < task.date) continue
+      const prev = byTask.get(task.id)
+      if (!prev || d.date > prev.date) {
+        byTask.set(task.id, { task, date: d.date })
+      }
+    }
+  }
+
+  const hits: OverdueRegularHit[] = []
+  for (const { task, date } of byTask.values()) {
+    const daysOverdue = Math.max(1, -daysUntil(date, todayIso))
+    hits.push({ date, task, overdue: true, daysOverdue })
+  }
+  return hits
+    .sort((a, b) => a.date.localeCompare(b.date) || a.task.title.localeCompare(b.task.title, 'ru'))
+    .slice(0, limit)
+}
+
+/** «1 просрочена», «2 просрочены», «5 просрочено». */
+export function pluralOverdue(n: number): string {
+  const d = n % 10
+  const dd = n % 100
+  if (d === 1 && dd !== 11) return `${n} просрочена`
+  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return `${n} просрочены`
+  return `${n} просрочено`
 }
 
 /** «Сегодня», «Завтра» или «пт, 11 дек». */
@@ -161,10 +228,20 @@ export function repeatCompact(r: Repeat): CompactMeta {
   return { short: '1м', full }
 }
 
-/** Компактный отсчёт до даты повтора и полная расшифровка для тултипа. */
+/** Компактный отсчёт до даты повтора (включая просроченные) и полная расшифровка для тултипа. */
 export function untilCompact(date: string, today: string, done = false, canEdit = true): CompactMeta {
   const n = daysUntil(date, today)
-  if (n <= 0) {
+  if (n < 0) {
+    const over = -n
+    if (done) return { short: 'готово', full: `Выполнено (${shortDate(date)})` }
+    return {
+      short: `! -${over}д`,
+      full: canEdit
+        ? `Просрочено на ${over} ${daysWord(over)} — нажмите, чтобы отметить`
+        : `Просрочено на ${over} ${daysWord(over)} (только просмотр)`,
+    }
+  }
+  if (n === 0) {
     if (done) return { short: 'готово', full: 'Выполнено сегодня' }
     return {
       short: 'сегодня',

@@ -37,10 +37,11 @@ describe('диалог оформления', () => {
     expect(useLists.getState().lists[0].color).toBe('mint')
   })
 
-  it('готовая обложка-созвездие: передаётся ключ и раскладка bg', async () => {
+  it('готовая обложка-созвездие (из 20 созвездий): передаётся ключ и раскладка bg', async () => {
     const { user } = open()
     expect(screen.queryByRole('button', { name: 'Чёрная дыра' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Феникс' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Южный Крест' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Орион' }))
     await user.click(screen.getByRole('button', { name: 'Сохранить' }))
     await waitFor(() => expect(patch).toHaveBeenCalled())

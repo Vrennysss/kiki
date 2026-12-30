@@ -7,7 +7,7 @@ import { kReact } from '../kiki/runtime'
 import { isoLocal } from '../lib/dates'
 import { clearPageCache, setPageCache } from '../lib/pageCache'
 import { useLists } from '../store/lists'
-import { repeatCompact, untilCompact } from '../lib/regular'
+import { overdueRegular, pluralOverdue, repeatCompact, untilCompact } from '../lib/regular'
 import { RegularCard, RegularSoon } from './RegularUpcoming'
 
 vi.mock('../kiki/runtime', () => ({ kReact: vi.fn(), kDenied: vi.fn() }))
@@ -272,5 +272,140 @@ describe('repeatCompact & untilCompact', () => {
     const fut = untilCompact('2027-01-05', '2026-12-30')
     expect(fut.short).toBe('+6д')
     expect(fut.full).toMatch(/^Через 6 дней, /)
+  })
+})
+
+describe('просроченные регулярные задачи', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    clearPageCache()
+    vi.clearAllMocks()
+    useLists.setState({ lists: [regular], loaded: true })
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('overdueRegular собирает просроченные вхождения из task.occurrence и /deadlines/ с daysOverdue', () => {
+    const t1: Task = {
+      ...daily(11),
+      title: 'Датчик',
+      date: '2026-11-28',
+      occurrence: '2026-12-28',
+      done: false,
+      repeat: { type: 'monthly', days: [28], every: 1, until: '2026-12-28' },
+    }
+    const t2: Task = {
+      ...daily(12),
+      title: 'Фильтр',
+      date: '2026-12-01',
+      occurrence: '2027-01-25',
+      done: false,
+      repeat: { type: 'monthly', days: [25], every: 1, until: null },
+    }
+    const hits = overdueRegular([t1, t2], '2026-12-30', [
+      { id: 12, list_id: 9, date: '2026-12-25', done: false, repeat: true },
+      { id: 12, list_id: 9, date: '2026-12-20', done: false, repeat: true },
+    ])
+    expect(hits.map((h) => ({ id: h.task.id, date: h.date, overdue: h.overdue, daysOverdue: h.daysOverdue }))).toEqual([
+      { id: 12, date: '2026-12-25', overdue: true, daysOverdue: 5 },
+      { id: 11, date: '2026-12-28', overdue: true, daysOverdue: 2 },
+    ])
+    expect(pluralOverdue(1)).toBe('1 просрочена')
+    expect(pluralOverdue(2)).toBe('2 просрочены')
+    expect(pluralOverdue(5)).toBe('5 просрочено')
+    expect(untilCompact('2026-12-28', '2026-12-30')).toEqual({
+      short: '! -2д',
+      full: 'Просрочено на 2 дня — нажмите, чтобы отметить',
+    })
+    expect(untilCompact('2026-12-28', '2026-12-30', true).short).toBe('готово')
+  })
+
+  it('RegularSoon: просроченный узел идёт первым слева с коралловым чипом «! -2д» и отмечается в 1 клик', async () => {
+    const overdueDate = plus(-2)
+    const overdueTask: Task = {
+      ...daily(20),
+      title: 'Поменять батарейки в датчике',
+      date: plus(-32),
+      occurrence: overdueDate,
+      done: false,
+      repeat: { type: 'interval', days: [], every: 30, until: overdueDate },
+    }
+    const futureTask = every(21, 'Передать показания счётчиков', 30, 5)
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/deadlines/') return { data: { lists: [], tasks: [] } }
+      return { data: [overdueTask, futureTask] }
+    })
+    const patch = vi.spyOn(api, 'patch').mockResolvedValue({ data: {} })
+
+    render(<MemoryRouter><RegularSoon /></MemoryRouter>)
+    expect(await screen.findByText('Ближайшие регулярные')).toBeInTheDocument()
+    expect(screen.getByText('1 просрочена')).toBeInTheDocument()
+    expect(document.querySelector('.orb-line-overdue')).not.toBeNull()
+
+    const listNodes = nodes()
+    const first = listNodes[0]
+    expect(first.classList.contains('is-overdue')).toBe(true)
+    expect(first.querySelector('.orb-node-title')!.textContent).toBe('Поменять батарейки в датчике')
+    expect(first.querySelector('.orb-over-dot')).not.toBeNull()
+
+    const chip = first.querySelector<HTMLElement>('.orb-chip-until.is-overdue')!
+    expect(chip).not.toBeNull()
+    expect(chip.querySelector('.orb-chip-txt')!.textContent).toBe('! -2д')
+    expect(chip.querySelector('.orb-tip')!.textContent).toBe('Просрочено на 2 дня — нажмите, чтобы отметить')
+
+    await act(async () => { fireEvent.click(first) })
+    expect(patch).toHaveBeenCalledWith(
+      '/tasks/20/',
+      { done: true, occurrence: overdueDate },
+      { params: { date: isoLocal() } },
+    )
+    expect(first.classList.contains('is-done')).toBe(true)
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(first.querySelector('.orb-chip-until .orb-chip-txt')!.textContent).toBe('готово')
+    expect(screen.queryByText('1 просрочена')).toBeNull()
+    expect(document.querySelector('.orb-line-overdue')).toBeNull()
+    expect(kReact).toHaveBeenCalledWith('done')
+  })
+
+  it('RegularCard: подтягивает просроченное вхождение из /deadlines/ первым слева и снимает при ошибке с откатом', async () => {
+    const overdueDate = plus(-3)
+    const activeRule: Task = {
+      ...daily(30),
+      title: 'Проверить фильтры',
+      date: plus(-33),
+      occurrence: plus(27),
+      done: false,
+      repeat: { type: 'interval', days: [], every: 30, until: null },
+    }
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/deadlines/') {
+        return {
+          data: {
+            lists: [],
+            tasks: [{ id: 30, list_id: 9, title: 'Проверить фильтры', date: overdueDate, done: false, color: 'butter', icon: '', repeat: true }],
+          },
+        }
+      }
+      return { data: [activeRule, daily(31)] }
+    })
+    const patch = vi.spyOn(api, 'patch').mockRejectedValueOnce(new Error('нет сети'))
+
+    card()
+    expect(await screen.findByText('1 просрочена')).toBeInTheDocument()
+    const first = nodes()[0]
+    expect(first.classList.contains('is-overdue')).toBe(true)
+    expect(first.querySelector('.orb-chip-until.is-overdue .orb-chip-txt')!.textContent).toBe('! -3д')
+
+    await act(async () => { fireEvent.click(first) })
+    expect(patch).toHaveBeenCalledWith('/tasks/30/', { done: true, occurrence: overdueDate }, { params: { date: isoLocal() } })
+    // При ошибке откат обратно в невыполненное состояние
+    expect(first.classList.contains('is-done')).toBe(false)
+    expect(screen.getByText('1 просрочена')).toBeInTheDocument()
+  })
+
+  it('regular.css в режиме A без верхней полосы .orb-panel::before, без .orb-dm и без запрещённых эффектов', async () => {
+    const css = (await readRegularCss()).replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).not.toMatch(/\.orb-panel::before/)
+    expect(css).not.toMatch(/\.orb-dm\b/)
+    expect(css).not.toMatch(/backdrop-filter|feGaussianBlur|feTurbulence|mix-blend-mode|translateZ\(0\)/)
   })
 })

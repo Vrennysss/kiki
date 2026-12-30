@@ -226,4 +226,82 @@ describe('Today', () => {
     expect(q2.id).not.toBe(q1.id)
     expect(screen.getByText(q2.text)).toBeInTheDocument()
   })
+
+  it('кнопки + у «Списки задач» и «Заметки» открывают диалоги создания и обновляют главную', async () => {
+    let notesList: Note[] = []
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/today/') return { data: empty('2026-12-30') }
+      if (url === '/notes/') return { data: { ...emptyNotes, notes: notesList } }
+      return { data: [] }
+    })
+    const createdList: TaskList = {
+      id: 42, name: 'Экспедиция', color: 'sky', icon: '', pattern: '', pattern_level: 1, cover: null, tile_size: '',
+      owner_id: 1, sched: { type: 'none', from: null, to: null }, is_regular: false, is_owner: true,
+      my_role: 'edit', my_status: 'ok', total: 0, done: 0, repeating: 0,
+      members: [{ user_id: 1, display_name: 'Аня', role: 'edit', status: 'ok', color: 'peach' }], created_at: '',
+    }
+    const createdNote: Note = {
+      id: 501, title: 'Список вещей на орбиту', body: '', color: 'mint', tags: [],
+      owner_id: 1, is_owner: true, my_role: 'edit', my_status: 'ok', archived: false, trashed_at: null,
+      members: [{ user_id: 1, display_name: 'Аня', role: 'edit', status: 'ok', color: 'peach' }],
+      updated_by_name: 'Аня', created_at: '2026-12-30T10:00:00Z', updated_at: '2026-12-30T10:00:00Z',
+    }
+    const post = vi.spyOn(api, 'post').mockImplementation(async (url: string) => {
+      if (url === '/lists/') return { data: createdList }
+      if (url === '/notes/') {
+        notesList = [createdNote]
+        return { data: createdNote }
+      }
+      return { data: {} }
+    })
+
+    renderPage()
+    await screen.findByText('Ничего не намечено')
+    const user = userEvent.setup()
+
+    const addListBtn = screen.getByRole('button', { name: 'Новый список' })
+    expect(addListBtn).toHaveAttribute('title', 'Новый список')
+    await user.click(addListBtn)
+    await user.type(await screen.findByPlaceholderText(/Подготовка к отпуску/i), 'Экспедиция')
+    await user.click(screen.getByRole('button', { name: 'Создать список' }))
+    expect(post).toHaveBeenCalledWith('/lists/', expect.objectContaining({ name: 'Экспедиция' }))
+    expect(await screen.findByRole('heading', { name: 'Экспедиция' })).toBeInTheDocument()
+
+    const addNoteBtn = screen.getByRole('button', { name: 'Новая заметка' })
+    expect(addNoteBtn).toHaveAttribute('title', 'Новая заметка')
+    await user.click(addNoteBtn)
+    await user.type(await screen.findByPlaceholderText('Необязательно'), 'Список вещей на орбиту')
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+    expect(post).toHaveBeenCalledWith('/notes/', expect.objectContaining({ title: 'Список вещей на орбиту' }))
+    expect(await screen.findByText('Список вещей на орбиту')).toBeInTheDocument()
+  })
+
+  it('мини-календарь рендерит бесшовную полосу отпуска .mcal-span-band и today.css без запрещённых эффектов', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 30, 10, 0))
+    const cal: Calendar = {
+      id: 10, name: 'Семья', color: 'sky', icon: '', pattern: '', pattern_level: 1, cover: null, tile_size: '',
+      owner_id: 1, is_owner: true, my_role: 'edit', my_status: 'ok', visible: true, members: [], created_at: '',
+    }
+    useCalendars.setState({ calendars: [cal], loaded: true })
+    const vac: CalEvent = {
+      id: 210, calendar_id: 10, title: 'Отпуск', note: '',
+      starts_at: new Date(2026, 11, 14, 0, 0).toISOString(), ends_at: new Date(2026, 11, 29, 0, 0).toISOString(),
+      all_day: true, location: '', lat: null, lon: null, mentions: [], attachments: [], created_by_id: 1, created_by_name: 'Аня',
+    }
+    vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+      if (url === '/today/') return { data: empty('2026-12-30') }
+      if (url === '/events/') return { data: [vac] }
+      if (url === '/notes/') return { data: emptyNotes }
+      return { data: [] }
+    })
+    renderPage()
+    await screen.findByText('Ничего не намечено')
+    expect(document.querySelectorAll('.mcal .mcal-span-band').length).toBeGreaterThanOrEqual(3)
+
+    const fs = 'node:fs'
+    const { readFileSync } = await import(/* @vite-ignore */ fs)
+    const css = readFileSync('src/styles/today.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).not.toMatch(/backdrop-filter|feGaussianBlur|feTurbulence|mix-blend-mode|translateZ\(0\)/)
+  })
 })

@@ -1,4 +1,6 @@
-/* Главная страница «Сегодня»: дашборд из макета mockups/kiki-backgrounds.html */
+/* Главная страница «Сегодня»: стиль A «Спокойный космос» (today-refined-cosmic.html).
+   Строго без backdrop-filter, feGaussianBlur, feTurbulence, mix-blend-mode,
+   translateZ(0) и transform на :hover. */
 .today-page .whead {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -22,12 +24,15 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+.today-page .whead .acts .btn {
+  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--bg-o1, var(--lilac)) 28%, transparent);
+}
 .today-page .whead .btn .ico {
   width: 20px;
   height: 20px;
 }
 
-/* Космическая цитата дня — Вариант C «Открытый сигнал» (HUD-терминал Tektur) */
+/* Космическая цитата дня — Вариант C «Открытый сигнал» (HUD-терминал Tektur, спокойный режим A) */
 .today-page .today-quote {
   --tq-acc: var(--bg-k1l, var(--bg-o1, #6e47e6));
   --tq-text: var(--ink);
@@ -57,7 +62,7 @@
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--tq-acc);
-  opacity: 0.92;
+  opacity: 0.85;
   white-space: nowrap;
 }
 .today-page .tq-freq-dot {
@@ -65,7 +70,6 @@
   height: 4.5px;
   border-radius: 50%;
   background: var(--tq-acc);
-  box-shadow: 0 0 6px var(--tq-acc);
   flex: none;
 }
 .today-page .tq-brackets {
@@ -83,6 +87,7 @@
   border-top: 1.5px solid color-mix(in srgb, var(--tq-acc) 78%, transparent);
   border-bottom: 1.5px solid color-mix(in srgb, var(--tq-acc) 78%, transparent);
   border-radius: 2px 0 0 2px;
+  opacity: 0.62;
   pointer-events: none;
 }
 .today-page .tq-brackets::after {
@@ -96,6 +101,7 @@
   border-top: 1.5px solid color-mix(in srgb, var(--tq-acc) 55%, transparent);
   border-bottom: 1.5px solid color-mix(in srgb, var(--tq-acc) 55%, transparent);
   border-radius: 0 2px 2px 0;
+  opacity: 0.62;
   pointer-events: none;
 }
 .today-page .tq-body {
@@ -127,73 +133,146 @@
   max-width: 100%;
 }
 
-/* верхний дашборд: 2 колонки */
+/* Верхний дашборд: 2 матовые спокойные панели («Сегодня» и «Декабрь») */
 .today-page .dash {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
   align-items: stretch;
 }
-.today-page .dash > .panel {
+:root:not([data-theme='dark']) .today-page .dash > .panel {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   margin-top: 0;
-  padding: 20px;
+  padding: 18px 20px;
   min-height: 180px;
+  border-radius: 16px;
   display: flex;
   flex-direction: column;
+  background: #ffffff;
+  border: 1px solid rgba(43, 37, 66, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 10px rgba(43, 37, 66, 0.06);
 }
-:root[data-dm='low'] .today-page .dash > .panel::after,
-:root[data-dm='high'] .today-page .dash > .panel::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.72;
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, var(--bg-o1, var(--lilac)) var(--dm-hdr-dot), transparent) 0 1px,
-    transparent 1.45px
-  );
-  background-size: 4px 4px;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 52%, transparent 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 52%, transparent 100%);
+:root[data-theme='dark'] .today-page .dash > .panel {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-top: 0;
+  padding: 18px 20px;
+  min-height: 180px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  background: #12131d;
+  border: 1px solid rgba(226, 222, 248, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 6px 20px rgba(0, 0, 0, 0.5);
 }
-:root[data-dm='low'] .today-page .dash > .panel::after {
-  opacity: 0.55;
-}
+
 .today-page .ph {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
 }
+/* Типографика режима A: Pixelify Sans только на h1; заголовки секций — спокойный Tektur */
 .today-page .ph h2,
 .today-page .duo .sec-h h2 {
-  font-family: var(--display);
-  font-size: 19px;
-  line-height: 1.2;
+  font-family: 'Tektur', var(--mono);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: 0.025em;
   margin-bottom: 0;
+  color: var(--ink);
 }
 .today-page .ph small {
   color: var(--ink-2);
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-}
-.today-page .ph .mini {
-  text-decoration: none;
-  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
-/* прогресс-бар и быстрое добавление */
+/* Тихие текстовые ссылки без рамок («Календарь →», «Все списки →», «Все заметки →») */
+.today-page .sec-action {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+.today-page .sec-action .arr {
+  font-size: 12px;
+  opacity: 0.72;
+}
+@media (hover: hover) {
+  .today-page .sec-action:hover {
+    color: var(--bg-o1, var(--lilac));
+  }
+  :root[data-theme='dark'] .today-page .sec-action:hover {
+    color: var(--bg-k1, var(--lilac));
+  }
+}
+
+/* Заголовок секции + компактная кнопка быстрого создания 24x24 без подписи */
+.today-page .sec-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.today-page .sec-add-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--surface-2) 64%, transparent);
+  border: 1px solid var(--line);
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.today-page .sec-add-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+@media (hover: hover) {
+  .today-page .sec-add-btn:hover {
+    color: var(--bg-o1, #6e47e6);
+    border-color: color-mix(in srgb, var(--bg-o1, #6e47e6) 38%, transparent);
+    background: color-mix(in srgb, var(--bg-o1, #6e47e6) 10%, #ffffff);
+  }
+  :root[data-theme='dark'] .today-page .sec-add-btn:hover {
+    color: var(--bg-k1, var(--lilac));
+    border-color: color-mix(in srgb, var(--bg-k2, var(--lilac)) 48%, transparent);
+    background: color-mix(in srgb, var(--bg-k2, var(--lilac)) 14%, var(--surface-2));
+  }
+}
+
+/* Прогресс-бар (гладкий fallback при data-dm="off") */
 .today-page .td-prog {
   height: 6px;
   border-radius: 4px;
@@ -205,147 +284,157 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--mint), var(--sky));
+  background: linear-gradient(90deg, var(--bg-k1l, var(--mint)), var(--bg-k2l, var(--sky)));
   transition: width 0.5s var(--spring);
 }
-/* Слой 4a Dot-Matrix: 20-сегментный LED-индикатор прогресса дня */
+
+/* Пиксельная 20-сегментная LED-полоска в панели «Сегодня» (3.5x3.5px диоды в цвет палитры) */
 .today-page .dm-prog {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 14px 0 6px;
-  padding: 5px 7px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.34);
-  border: 1px solid var(--line);
-}
-:root:not([data-theme='dark']) .today-page .dm-prog {
-  background: color-mix(in srgb, var(--surface-2) 86%, #ffffff);
+  gap: 10px;
+  margin: 14px 0 8px;
 }
 .today-page .dm-prog-dots {
   flex: 1;
   display: grid;
   grid-template-columns: repeat(20, minmax(0, 1fr));
-  gap: 4px;
-  align-items: center;
+  gap: 3px;
+  height: 11px;
+  --led-c: var(--bg-k1l, #6e47e6);
+  --led-hi: var(--bg-k2l, #5532cc);
+}
+:root[data-theme='dark'] .today-page .dm-prog-dots {
+  --led-c: var(--bg-k2, var(--lilac));
+  --led-hi: var(--bg-kh, #f5f0ff);
 }
 .today-page .dm-pip {
-  height: 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  transition: background-color 0.28s ease, box-shadow 0.28s ease, transform 0.3s var(--spring);
-}
-:root:not([data-theme='dark']) .today-page .dm-pip {
-  background: rgba(43, 37, 66, 0.1);
+  height: 100%;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  background-color: color-mix(in srgb, var(--ink) 3.5%, #ffffff);
+  background-image: radial-gradient(circle at center, color-mix(in srgb, var(--ink) 17%, transparent) 0 0.85px, transparent 1.2px);
+  background-size: 3.5px 3.5px;
+  background-position: center;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .today-page .dm-pip.on {
-  background: var(--pip-c, var(--mint));
-  box-shadow: 0 0 8px color-mix(in srgb, var(--pip-c, var(--mint)) 72%, transparent);
+  border-color: color-mix(in srgb, var(--led-c) 55%, transparent);
+  background-color: color-mix(in srgb, var(--led-c) 16%, #ffffff);
+  background-image: radial-gradient(circle at center, var(--led-c) 0 1.05px, transparent 1.35px);
+  background-size: 3.5px 3.5px;
+  background-position: center;
+  box-shadow:
+    0 0 6px -1px color-mix(in srgb, var(--led-c) 28%, transparent),
+    inset 0 0 3px color-mix(in srgb, var(--led-c) 16%, transparent);
 }
-:root:not([data-theme='dark']) .today-page .dm-pip.on {
-  background: color-mix(in srgb, var(--pip-c, var(--mint)) 46%, var(--bg-o1, #7e57f2));
-  box-shadow: 0 0 4px color-mix(in srgb, var(--bg-o1, #7e57f2) 35%, transparent);
+:root[data-theme='dark'] .today-page .dm-pip {
+  border-color: rgba(255, 255, 255, 0.075);
+  background-color: rgba(255, 255, 255, 0.03);
+  background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.15) 0 0.85px, transparent 1.2px);
 }
-:root[data-dm='low'] .today-page .dm-pip {
-  height: 6px;
-}
-:root[data-dm='low'] .today-page .dm-pip.on {
-  box-shadow: 0 0 4px color-mix(in srgb, var(--pip-c, var(--mint)) 45%, transparent);
-}
-.today-page .dm-pip.lead {
-  animation: led-pulse 1.8s ease-in-out infinite;
-}
-@keyframes led-pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.65; transform: scale(0.88); }
+:root[data-theme='dark'] .today-page .dm-pip.on {
+  border-color: color-mix(in srgb, var(--led-c) 65%, transparent);
+  background-color: color-mix(in srgb, var(--led-c) 28%, #09080f);
+  background-image: radial-gradient(
+    circle at center,
+    var(--led-hi) 0 1px,
+    color-mix(in srgb, var(--led-c) 55%, transparent) 1.35px,
+    transparent 1.65px
+  );
+  background-size: 3.5px 3.5px;
+  background-position: center;
+  box-shadow:
+    0 0 8px -1px color-mix(in srgb, var(--led-c) 58%, transparent),
+    inset 0 0 4px color-mix(in srgb, var(--led-c) 32%, transparent);
 }
 .today-page .dm-prog-pct {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
-  color: var(--bg-o1, var(--lilac));
-  min-width: 34px;
+  color: var(--ink-2);
+  min-width: 36px;
   text-align: right;
 }
+
+/* Быстрое добавление задачи */
 .today-page .td-add {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .today-page .td-add input {
   flex: 1;
   min-width: 0;
-  height: 42px;
-  border-radius: 16px 14px 16px 14px;
-  border: 0;
-  padding: 0 15px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 0 13px;
   background: color-mix(in srgb, var(--surface-2) 72%, transparent);
   font: inherit;
-  font-size: 15px;
+  font-size: 13.5px;
   color: var(--ink);
-  transition: background 0.2s, box-shadow 0.2s;
-}
-:root[data-theme='dark'] .today-page .td-add input {
-  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 .today-page .td-add input::placeholder {
   color: var(--ink-2);
-  opacity: 0.85;
+  opacity: 0.8;
 }
 .today-page .td-add input:focus {
   outline: none;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--lilac) 75%, transparent);
+  border-color: color-mix(in srgb, var(--bg-o1, var(--lilac)) 62%, var(--line));
 }
 .today-page .td-add button {
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   flex: none;
-  border-radius: 14px 16px 14px 16px;
-  background: var(--lilac);
-  color: #2b2542;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 84%, transparent);
+  color: var(--ink);
   display: grid;
   place-items: center;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
 }
 .today-page .td-add button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-:root[data-theme='dark'] .today-page .td-add button {
-  box-shadow: 0 0 20px -6px var(--lilac);
-}
 @media (hover: hover) {
   .today-page .td-add button:not(:disabled):hover {
-    background: color-mix(in srgb, var(--lilac) 85%, #ffffff);
-    box-shadow: 0 0 24px -4px var(--lilac);
+    border-color: var(--bg-o1, var(--lilac));
+    color: var(--bg-o1, var(--lilac));
   }
 }
 .today-page .td-add button .ico {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
-/* список дел на сегодня */
+/* Список дел на сегодня */
 .today-page .tasks {
-  margin-top: 10px;
+  margin-top: 12px;
   display: grid;
-  gap: 2px;
+  gap: 5px;
 }
 .today-page .tasks .row {
   display: flex;
-  gap: 12px;
+  gap: 11px;
   align-items: center;
-  padding: 10px 12px;
-  border-radius: 20px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--surface-2) 54%, transparent);
   flex-wrap: nowrap;
-  transition: background 0.25s;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 @media (hover: hover) {
   .today-page .tasks .row:hover {
-    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+    background: color-mix(in srgb, var(--surface-2) 86%, transparent);
+    border-color: var(--line);
   }
 }
 .today-page .tasks .row .grow {
@@ -358,57 +447,56 @@
 .today-page .tasks .row b {
   font-weight: 500;
   display: block;
-  font-size: 15.5px;
-  line-height: 1.3;
+  font-size: 13.5px;
+  line-height: 1.32;
   overflow-wrap: anywhere;
 }
 .today-page .tasks .row small {
   display: block;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 11.5px;
   line-height: 1.3;
   margin-top: 2px;
   overflow-wrap: anywhere;
 }
 .today-page .tasks .chk {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   flex: none;
-  border: 0;
-  border-radius: 9px 7px 9px 7px;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink-2) 55%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ink-2) 55%, transparent);
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  color: #2b2542;
+  color: #ffffff;
   background: transparent;
-  transition: background 0.3s, box-shadow 0.3s, transform 0.4s var(--spring);
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 .today-page .tasks .chk svg {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   stroke: currentColor;
   stroke-width: 2.6;
   stroke-dasharray: none;
   stroke-dashoffset: 0;
   opacity: 0;
-  transform: scale(0.4);
-  transition: opacity 0.2s, transform 0.4s var(--spring);
+  transition: opacity 0.16s ease;
 }
 .today-page .tasks .row.done .chk {
-  background: var(--mint);
-  box-shadow: none;
-  transform: rotate(-6deg);
+  background: #1b7854;
+  border-color: #1b7854;
+  color: #ffffff;
 }
 :root[data-theme='dark'] .today-page .tasks .row.done .chk {
-  box-shadow: 0 0 14px -2px var(--mint);
+  background: color-mix(in srgb, var(--mint) 26%, #0b1c15);
+  border-color: var(--mint);
+  color: var(--mint);
 }
 .today-page .tasks .row.done .chk svg {
   opacity: 1;
-  transform: none;
 }
 .today-page .tasks .row.done b {
   text-decoration: line-through;
-  opacity: 0.55;
+  opacity: 0.52;
 }
 .today-page .tasks .row.ro .chk {
   opacity: 0.5;
@@ -416,7 +504,7 @@
 }
 .today-page .tasks .when {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--ink-2);
@@ -425,8 +513,8 @@
   white-space: nowrap;
 }
 .today-page .tasks .dot {
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
 }
 
 .today-page .td-empty {
@@ -438,11 +526,11 @@
   display: block;
   color: var(--ink);
   font-weight: 600;
-  font-size: 15.5px;
+  font-size: 14.5px;
   margin-bottom: 4px;
 }
 .today-page .td-empty p {
-  font-size: 14px;
+  font-size: 13px;
 }
 .today-page .td-err {
   padding: 16px 4px 4px;
@@ -451,75 +539,141 @@
   margin-top: 14px;
 }
 
-/* мини-календарь и ближайшие события */
+/* Мини-календарь и бесшовная спокойная полоса многодневных событий (режим A) */
 .today-page .mcal {
-  margin-top: 12px;
+  margin-top: 14px;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
   text-align: center;
 }
 .today-page .mcal .wd {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
-  padding: 2px 0 6px;
+  opacity: 0.78;
+  padding: 0 0 4px;
   text-transform: lowercase;
 }
+/* Цельная бесшовная dot-matrix полоса отпуска по строкам сетки (4x4px, точки 0.85px ~18%, едва заметная 1px граница) */
+.today-page .mcal-span-band {
+  display: block;
+  height: 30px;
+  align-self: center;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 0;
+  background-color: color-mix(in srgb, var(--sc, var(--sky)) 18%, transparent);
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 42%, #244a75) 18%, transparent) 0 0.85px,
+    transparent 1.15px
+  );
+  background-size: 4px 4px;
+  border: 1px solid color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 42%, #244a75) 14%, transparent);
+}
+:root[data-theme='dark'] .today-page .mcal-span-band {
+  background-color: color-mix(in srgb, var(--sc, var(--sky)) 6%, transparent);
+  background-image: radial-gradient(
+    circle at center,
+    color-mix(in srgb, var(--sc, var(--sky)) 18%, transparent) 0 0.85px,
+    transparent 1.15px
+  );
+  background-size: 4px 4px;
+  border: 1px solid color-mix(in srgb, var(--sc, var(--sky)) 13%, transparent);
+}
+
 .today-page .mcal .d {
   position: relative;
-  height: 34px;
-  display: grid;
-  place-items: center;
+  z-index: 1;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 600;
-  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  border: 1px solid transparent;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
-  color: inherit;
-  transition: background 0.2s;
+  color: var(--ink);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 .today-page .mcal .d .dn {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
 }
 @media (hover: hover) {
-  .today-page .mcal .d:hover {
-    background: color-mix(in srgb, var(--lilac) 20%, transparent);
+  .today-page .mcal .d:not(.out):not(.span):hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .today-page .mcal .d.span:not(.today):hover {
+    background: color-mix(in srgb, var(--sc, var(--sky)) 12%, transparent);
   }
 }
 .today-page .mcal .d.out {
-  opacity: 0.3;
+  opacity: 0.42;
 }
 .today-page .mcal .d.we {
   color: var(--ink-2);
 }
 .today-page .mcal .d i {
   position: absolute;
-  bottom: 3px;
+  bottom: 2.5px;
   left: 50%;
-  width: 5px;
-  height: 5px;
-  margin-left: -2.5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
   border-radius: 50%;
   background: var(--c);
+  z-index: 3;
 }
+
+/* Спокойная мягкая подложка .dn поверх бесшовной полосы отпуска (без резких рамок и box-shadow) */
+.today-page .mcal .d.span {
+  background: transparent;
+  border-color: transparent;
+}
+.today-page .mcal .d.span:not(.today) .dn {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 0;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.78);
+  color: color-mix(in srgb, var(--ink) 88%, #1e426b);
+  font-weight: 500;
+}
+:root[data-theme='dark'] .today-page .mcal .d.span:not(.today) .dn {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 0;
+  box-shadow: none;
+  background: rgba(11, 11, 18, 0.72);
+  color: rgba(235, 242, 255, 0.92);
+  font-weight: 500;
+}
+.today-page .mcal .d.span:not(.today) i {
+  bottom: 1.5px;
+}
+
+/* Сегодняшний день в мини-календаре */
 .today-page .mcal .d.today,
 .today-page .mcal .d.today.span {
   --td-acc: var(--bg-k1l, var(--bg-o1, #6846d4));
-  background: color-mix(in srgb, var(--td-acc) 14%, rgba(255, 255, 255, 0.88));
+  background: color-mix(in srgb, var(--td-acc) 16%, var(--surface-2));
   color: color-mix(in srgb, var(--td-acc) 82%, #1d1734);
   font-weight: 700;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--td-acc) 72%, transparent);
-  box-shadow:
-    inset 0 0 10px -2px color-mix(in srgb, var(--td-acc) 26%, transparent),
-    0 2px 8px -4px color-mix(in srgb, var(--td-acc) 32%, transparent);
+  border-radius: 8px;
+  border: 1px solid var(--td-acc);
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--td-acc) 32%, transparent);
 }
 .today-page .mcal .d.today::after {
   content: '✦';
@@ -533,132 +687,60 @@
 }
 :root[data-theme='dark'] .today-page .mcal .d.today,
 :root[data-theme='dark'] .today-page .mcal .d.today.span {
-  --td-acc: var(--bg-o1, var(--bg-k1, var(--lilac)));
-  background: color-mix(in srgb, var(--td-acc) 16%, rgba(12, 11, 20, 0.78));
-  color: #ffffff;
-  border-color: color-mix(in srgb, var(--td-acc) 78%, transparent);
-  box-shadow:
-    inset 0 0 12px -3px color-mix(in srgb, var(--td-acc) 42%, transparent),
-    0 0 12px -4px color-mix(in srgb, var(--td-acc) 55%, transparent);
+  --td-acc: var(--bg-k2, var(--bg-o1, var(--lilac)));
+  background: color-mix(in srgb, var(--td-acc) 22%, #1a1b28);
+  color: var(--bg-kh, #ffffff);
+  border-color: var(--td-acc);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--td-acc) 40%, transparent);
 }
 :root[data-theme='dark'] .today-page .mcal .d.today::after {
-  color: var(--td-acc);
-  text-shadow: 0 0 6px var(--td-acc);
+  color: var(--bg-k1, var(--td-acc));
 }
 @media (hover: hover) {
   .today-page .mcal .d.today:hover {
-    background: color-mix(in srgb, var(--td-acc) 22%, rgba(255, 255, 255, 0.92));
+    background: color-mix(in srgb, var(--td-acc) 24%, var(--surface-2));
   }
   :root[data-theme='dark'] .today-page .mcal .d.today:hover {
-    background: color-mix(in srgb, var(--td-acc) 24%, rgba(12, 11, 20, 0.84));
+    background: color-mix(in srgb, var(--td-acc) 28%, #1a1b28);
   }
 }
 .today-page .mcal .d.today i {
   background: var(--td-acc);
 }
-:root[data-theme='dark'] .today-page .mcal .d.today i {
-  background: var(--td-acc);
-  box-shadow: 0 0 6px var(--td-acc);
-}
-.today-page .mcal .d.span {
-  background: color-mix(in srgb, var(--sc, var(--sky)) 26%, transparent);
-  border-radius: 0;
-}
-:root[data-dm='low'] .today-page .mcal .d.span:not(.today) {
-  background-color: color-mix(in srgb, var(--sc, var(--sky)) 10%, transparent);
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, var(--sc, var(--sky)) 16%, transparent) 0 1.05px,
-    transparent 1.55px
-  );
-  background-size: 5px 5px;
-}
-:root[data-dm='high'] .today-page .mcal .d.span:not(.today) {
-  background-color: color-mix(in srgb, var(--sc, var(--sky)) 10%, transparent);
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, var(--sc, var(--sky)) 24%, transparent) 0 1.1px,
-    transparent 1.6px
-  );
-  background-size: 5px 5px;
-}
-:root:not([data-theme='dark'])[data-dm='low'] .today-page .mcal .d.span:not(.today) {
-  background-color: color-mix(in srgb, var(--sc, var(--sky)) 14%, transparent);
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 56%, #2b2542) 16%, transparent) 0 1.05px,
-    transparent 1.55px
-  );
-}
-:root:not([data-theme='dark'])[data-dm='high'] .today-page .mcal .d.span:not(.today) {
-  background-color: color-mix(in srgb, var(--sc, var(--sky)) 14%, transparent);
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 56%, #2b2542) 24%, transparent) 0 1.1px,
-    transparent 1.6px
-  );
-}
-.today-page .mcal .d.span:not(.today) .dn {
-  min-width: 24px;
-  height: 22px;
-  padding: 0 4px;
-  border-radius: 7px;
-  display: grid;
-  place-items: center;
-  line-height: 1;
-  background: rgba(255, 255, 255, 0.86);
-  color: #2b2542;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc, var(--sky)) 35%, transparent);
-}
-:root[data-theme='dark'] .today-page .mcal .d.span:not(.today) .dn {
-  background: rgba(10, 9, 18, 0.8);
-  color: #f6f4ff;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--sc, var(--sky)) 28%, transparent);
-}
-.today-page .mcal .d.span:not(.today) i {
-  bottom: 1.5px;
-  z-index: 2;
-}
-.today-page .mcal .d.span.st {
-  border-radius: 12px 0 0 12px;
-}
-.today-page .mcal .d.span.en {
-  border-radius: 0 12px 12px 0;
-}
-.today-page .mcal .d.span.st.en {
-  border-radius: 12px;
-}
 
-
+/* Ближайшие события под мини-календарём */
 .today-page .ag-l {
   display: grid;
   gap: 8px;
   margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 .today-page .ag-i {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 18px;
+  padding: 8px 11px;
+  border-radius: 11px;
   text-decoration: none;
   color: inherit;
-  background: color-mix(in srgb, var(--c) 30%, var(--glass));
-  transition: background-color 0.2s, box-shadow 0.2s;
+  background: color-mix(in srgb, var(--c) 18%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 @media (hover: hover) {
   .today-page .ag-i:hover {
-    background: color-mix(in srgb, var(--c) 42%, var(--glass));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 65%, #2b2542);
+    background: color-mix(in srgb, var(--c) 28%, var(--surface-2));
+    border-color: color-mix(in srgb, var(--c) 48%, transparent);
   }
   :root[data-theme='dark'] .today-page .ag-i:hover {
-    background: color-mix(in srgb, var(--c) 22%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 58%, transparent);
+    background: color-mix(in srgb, var(--c) 18%, transparent);
+    border-color: color-mix(in srgb, var(--c) 44%, transparent);
   }
 }
 :root[data-theme='dark'] .today-page .ag-i {
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent);
+  background: color-mix(in srgb, var(--c) 11%, transparent);
+  border-color: color-mix(in srgb, var(--c) 22%, transparent);
 }
 .today-page .ag-bar {
   width: 4px;
@@ -683,7 +765,7 @@
   flex: none;
   min-width: 48px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0;
   color: var(--ink-2);
@@ -693,34 +775,29 @@
 .today-page .ag-t {
   flex: 1;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: 13.5px;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 .today-page .ag-t small {
   display: block;
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--ink-2);
 }
 .today-page .ag-empty {
   margin-top: 14px;
   padding: 12px 4px 2px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ink-2);
   text-align: center;
 }
 
-/* ближайшие регулярные */
-.today-page .rg-soon {
-  margin: 20px 0 0;
-}
-
-/* нижний блок: списки задач + заметки */
+/* Нижний блок: списки задач + заметки */
 .today-page .duo {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
-  margin-top: 26px;
+  gap: 18px;
+  margin-top: 22px;
   align-items: start;
 }
 .today-page .duo .sec-h {
@@ -728,17 +805,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  min-height: 36px;
-  margin: 0 0 14px;
-}
-.today-page .duo .sec-h .mini {
-  text-decoration: none;
-  white-space: nowrap;
+  min-height: 30px;
+  margin: 0 0 12px;
+  padding: 0 2px;
 }
 .today-page .duo .tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   grid-auto-rows: 1fr;
   margin-top: 0;
 }
@@ -757,23 +831,23 @@
 .today-page .duo .tw.sz-big > .tile {
   min-height: 146px;
   height: 100%;
-  padding: 18px;
+  padding: 16px 17px 15px;
 }
 .today-page .duo .tile h2 {
-  font-family: var(--mono);
-  font-size: 15.5px;
+  font-family: 'Tektur', var(--mono);
+  font-size: 14.5px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
   padding-right: 0;
 }
 .today-page .duo .tile small {
-  font-size: 13px;
+  font-size: 12px;
 }
 .today-page .duo .papers {
   display: grid;
   columns: auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   grid-auto-rows: 1fr;
   margin-top: 0;
   align-items: stretch;
@@ -785,19 +859,19 @@
   display: flex;
   flex-direction: column;
   transform: none;
-  padding: 16px 18px 14px;
+  padding: 16px 17px 15px;
 }
 .today-page .duo .paper h2 {
-  font-family: var(--mono);
-  font-size: 15.5px;
+  font-family: 'Tektur', var(--mono);
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
 }
 .today-page .duo .paper .pbody {
-  font-size: 14px;
-  --pbody-lh: 1.5em;
+  font-size: 13px;
+  --pbody-lh: 1.48em;
   --pbody-lines: 3;
-  line-height: 1.5;
+  line-height: 1.48;
   max-height: calc(var(--pbody-lh) * var(--pbody-lines));
 }
 .today-page .duo .paper .chips {
@@ -811,15 +885,21 @@
 }
 .today-page .duo-empty {
   padding: 22px 16px;
-  border-radius: var(--r-glass, 28px);
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--glass-border, var(--glass-edge)), var(--glass-shadow);
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(43, 37, 66, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 10px rgba(43, 37, 66, 0.06);
   text-align: center;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 13.5px;
+}
+:root[data-theme='dark'] .today-page .duo-empty {
+  background: #12131d;
+  border-color: rgba(226, 222, 248, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-/* адаптив */
+/* Адаптив */
 @media (max-width: 1180px) {
   .today-page .whead {
     gap: 12px 16px;
@@ -847,8 +927,9 @@
   }
 }
 @media (max-width: 720px) {
-  .today-page .dash > .panel {
-    padding: 16px;
+  :root:not([data-theme='dark']) .today-page .dash > .panel,
+  :root[data-theme='dark'] .today-page .dash > .panel {
+    padding: 15px 14px;
   }
   .today-page .duo .tiles,
   .today-page .duo .papers {
@@ -859,7 +940,7 @@
   .today-page .duo .tw > .tile,
   .today-page .duo .tw.sz-big > .tile {
     min-height: 136px;
-    padding: 15px;
+    padding: 14px;
   }
   .today-page .duo .paper {
     min-height: 136px;
@@ -867,10 +948,10 @@
     transform: none;
   }
   .today-page .duo .paper h2 {
-    font-size: 14.5px;
+    font-size: 14px;
   }
   .today-page .duo .paper .pbody {
-    font-size: 13px;
+    font-size: 12.5px;
     max-height: 5.8em;
   }
   .today-page .whead {
@@ -908,10 +989,9 @@
   .today-page .td-prog i,
   .today-page .dm-pip,
   .today-page .tasks .chk,
-  .today-page .tasks .chk svg {
+  .today-page .tasks .chk svg,
+  .today-page .sec-action,
+  .today-page .sec-add-btn {
     transition: none;
-  }
-  .today-page .dm-pip.lead {
-    animation: none;
   }
 }
