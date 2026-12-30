@@ -97,7 +97,7 @@ export const useUi = create<UiState>((set, get) => ({
     const root = document.documentElement
     const apply = () => {
       root.dataset.theme = theme
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#F5F2FC')
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#000000' : '#d8d6e2')
       try {
         localStorage.setItem('kiki-theme', theme)
       } catch {

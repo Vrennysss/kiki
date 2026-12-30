@@ -150,11 +150,11 @@
   border-radius: 16px;
   display: flex;
   flex-direction: column;
-  background: #ffffff;
-  border: 1px solid rgba(43, 37, 66, 0.14);
+  background: #e8e6f0;
+  border: 1px solid rgba(32, 28, 52, 0.20);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 2px 10px rgba(43, 37, 66, 0.06);
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 4px 14px rgba(26, 22, 46, 0.09);
 }
 :root[data-theme='dark'] .today-page .dash > .panel {
   position: relative;
@@ -262,8 +262,8 @@
 @media (hover: hover) {
   .today-page .sec-add-btn:hover {
     color: var(--bg-o1, #6e47e6);
-    border-color: color-mix(in srgb, var(--bg-o1, #6e47e6) 38%, transparent);
-    background: color-mix(in srgb, var(--bg-o1, #6e47e6) 10%, #ffffff);
+    border-color: color-mix(in srgb, var(--bg-o1, #6e47e6) 48%, transparent);
+    background: color-mix(in srgb, var(--bg-o1, #6e47e6) 14%, #e8e6f0);
   }
   :root[data-theme='dark'] .today-page .sec-add-btn:hover {
     color: var(--bg-k1, var(--lilac));
@@ -311,22 +311,22 @@
 .today-page .dm-pip {
   height: 100%;
   border-radius: 3px;
-  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
-  background-color: color-mix(in srgb, var(--ink) 3.5%, #ffffff);
-  background-image: radial-gradient(circle at center, color-mix(in srgb, var(--ink) 17%, transparent) 0 0.85px, transparent 1.2px);
+  border: 1px solid rgba(32, 28, 52, 0.19);
+  background-color: #d5d2e2;
+  background-image: radial-gradient(circle at center, rgba(32, 28, 52, 0.26) 0 0.85px, transparent 1.2px);
   background-size: 3.5px 3.5px;
   background-position: center;
   transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .today-page .dm-pip.on {
-  border-color: color-mix(in srgb, var(--led-c) 55%, transparent);
-  background-color: color-mix(in srgb, var(--led-c) 16%, #ffffff);
-  background-image: radial-gradient(circle at center, var(--led-c) 0 1.05px, transparent 1.35px);
+  border-color: color-mix(in srgb, var(--led-c) 78%, transparent);
+  background-color: color-mix(in srgb, var(--led-c) 28%, #e8e6f0);
+  background-image: radial-gradient(circle at center, var(--led-hi) 0 1.05px, color-mix(in srgb, var(--led-c) 45%, transparent) 1.3px, transparent 1.6px);
   background-size: 3.5px 3.5px;
   background-position: center;
   box-shadow:
-    0 0 6px -1px color-mix(in srgb, var(--led-c) 28%, transparent),
-    inset 0 0 3px color-mix(in srgb, var(--led-c) 16%, transparent);
+    0 0 6px -1px color-mix(in srgb, var(--led-c) 38%, transparent),
+    inset 0 0 3px color-mix(in srgb, var(--led-c) 22%, transparent);
 }
 :root[data-theme='dark'] .today-page .dm-pip {
   border-color: rgba(255, 255, 255, 0.075);
@@ -481,9 +481,28 @@
   opacity: 0;
   transition: opacity 0.16s ease;
 }
+:root:not([data-theme='dark']) .today-page .td-add input,
+:root:not([data-theme='dark']) .today-page .td-add button {
+  background: #dcd9e7;
+  border-color: rgba(32, 28, 52, 0.20);
+}
+:root:not([data-theme='dark']) .today-page .tasks .row {
+  background: #dcd9e7;
+  border-color: rgba(32, 28, 52, 0.12);
+}
+@media (hover: hover) {
+  :root:not([data-theme='dark']) .today-page .tasks .row:hover {
+    background: #d1cde0;
+    border-color: rgba(32, 28, 52, 0.22);
+  }
+}
+:root:not([data-theme='dark']) .today-page .tasks .chk {
+  background: #e8e6f0;
+  border-color: rgba(32, 28, 52, 0.32);
+}
 .today-page .tasks .row.done .chk {
-  background: #1b7854;
-  border-color: #1b7854;
+  background: #15734f;
+  border-color: #15734f;
   color: #ffffff;
 }
 :root[data-theme='dark'] .today-page .tasks .row.done .chk {
@@ -566,14 +585,14 @@
   border-radius: 8px;
   pointer-events: none;
   z-index: 0;
-  background-color: color-mix(in srgb, var(--sc, var(--sky)) 18%, transparent);
+  background-color: color-mix(in srgb, var(--sc, var(--sky)) 22%, rgba(34, 108, 196, 0.12));
   background-image: radial-gradient(
     circle at center,
-    color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 42%, #244a75) 18%, transparent) 0 0.85px,
-    transparent 1.15px
+    color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 38%, #1456a8) 33%, transparent) 0 0.9px,
+    transparent 1.2px
   );
   background-size: 4px 4px;
-  border: 1px solid color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 42%, #244a75) 14%, transparent);
+  border: 1px solid color-mix(in srgb, color-mix(in srgb, var(--sc, var(--sky)) 38%, #1456a8) 28%, transparent);
 }
 :root[data-theme='dark'] .today-page .mcal-span-band {
   background-color: color-mix(in srgb, var(--sc, var(--sky)) 6%, transparent);
@@ -647,9 +666,9 @@
   border-radius: 6px;
   border: 0;
   box-shadow: none;
-  background: rgba(255, 255, 255, 0.78);
-  color: color-mix(in srgb, var(--ink) 88%, #1e426b);
-  font-weight: 500;
+  background: rgba(232, 230, 240, 0.90);
+  color: color-mix(in srgb, var(--ink) 84%, #133f73);
+  font-weight: 600;
 }
 :root[data-theme='dark'] .today-page .mcal .d.span:not(.today) .dn {
   padding: 2px 6px;
@@ -667,13 +686,13 @@
 /* Сегодняшний день в мини-календаре */
 .today-page .mcal .d.today,
 .today-page .mcal .d.today.span {
-  --td-acc: var(--bg-k1l, var(--bg-o1, #6846d4));
-  background: color-mix(in srgb, var(--td-acc) 16%, var(--surface-2));
-  color: color-mix(in srgb, var(--td-acc) 82%, #1d1734);
+  --td-acc: var(--bg-k1l, var(--bg-o1, #5e3dca));
+  background: color-mix(in srgb, var(--td-acc) 18%, #e8e6f0);
+  color: color-mix(in srgb, var(--td-acc) 82%, #1c192b);
   font-weight: 700;
   border-radius: 8px;
-  border: 1px solid var(--td-acc);
-  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--td-acc) 32%, transparent);
+  border: 1.5px solid var(--td-acc);
+  box-shadow: 0 0 10px -2px color-mix(in srgb, var(--td-acc) 36%, transparent);
 }
 .today-page .mcal .d.today::after {
   content: '✦';
@@ -886,9 +905,9 @@
 .today-page .duo-empty {
   padding: 22px 16px;
   border-radius: 16px;
-  background: #ffffff;
-  border: 1px solid rgba(43, 37, 66, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 10px rgba(43, 37, 66, 0.06);
+  background: #e8e6f0;
+  border: 1px solid rgba(32, 28, 52, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 14px rgba(26, 22, 46, 0.09);
   text-align: center;
   color: var(--ink-2);
   font-size: 13.5px;

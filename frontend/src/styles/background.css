@@ -104,15 +104,15 @@
   box-shadow: inset 0 0 160px -30px var(--bg-k2);
   opacity: min(0.5, calc(0.16 * var(--w, 1) * var(--int)));
 }
-:root:not([data-theme='dark']) .app-bg-mesh .halo { --c: var(--bg-k1); --o: 0.5; }
-:root:not([data-theme='dark']) .app-bg-mesh .halo2 { --c: var(--bg-kh); --o: 0.5; }
-:root:not([data-theme='dark']) .app-bg-mesh .b1 { --c: color-mix(in srgb, var(--bg-k1) 55%, var(--sky)); --o: 0.5; }
-:root:not([data-theme='dark']) .app-bg-mesh .b2 { --c: color-mix(in srgb, var(--bg-k2) 45%, var(--rose)); --o: 0.42; }
-:root:not([data-theme='dark']) .app-bg-mesh .b3 { --c: color-mix(in srgb, var(--bg-k1) 45%, var(--mint)); --o: 0.4; }
-:root:not([data-theme='dark']) .app-bg-mesh .b4 { --c: color-mix(in srgb, var(--bg-k1) 50%, #fff); --o: 0.3; }
+:root:not([data-theme='dark']) .app-bg-mesh .halo { --c: var(--bg-k2); --o: 0.20; }
+:root:not([data-theme='dark']) .app-bg-mesh .halo2 { --c: var(--bg-k1); --o: 0.14; }
+:root:not([data-theme='dark']) .app-bg-mesh .b1 { --c: color-mix(in srgb, var(--bg-k2) 40%, var(--sky)); --o: 0.22; }
+:root:not([data-theme='dark']) .app-bg-mesh .b2 { --c: color-mix(in srgb, var(--bg-k2) 34%, var(--peach)); --o: 0.20; }
+:root:not([data-theme='dark']) .app-bg-mesh .b3 { --c: color-mix(in srgb, var(--bg-k1) 36%, var(--mint)); --o: 0.18; }
+:root:not([data-theme='dark']) .app-bg-mesh .b4 { --c: color-mix(in srgb, var(--bg-k2) 22%, var(--bg)); --o: 0.12; }
 :root:not([data-theme='dark']) .app-bg-mesh::after {
-  box-shadow: inset 0 0 180px -40px color-mix(in srgb, var(--bg-k1) 60%, #fff);
-  opacity: min(0.7, calc(0.35 * var(--w, 1) * var(--int)));
+  box-shadow: inset 0 0 160px -40px color-mix(in srgb, var(--bg-k1l) 20%, var(--bg));
+  opacity: min(0.45, calc(0.22 * var(--w, 1) * var(--int)));
 }
 @keyframes bg-drift {
   0% { transform: translate3d(0, 0, 0) scale(1); }
@@ -173,7 +173,7 @@
     radial-gradient(50% 40% at 92% 6%, color-mix(in srgb, var(--bg-k1) 9%, transparent) 0%, transparent 70%);
 }
 :root:not([data-theme='dark']) .app-bg-grad {
-  background: linear-gradient(170deg, #f7f4fd 0%, var(--bg) 50%, #f1edf9 100%);
+  background: linear-gradient(170deg, #dddbe7 0%, var(--bg) 50%, #d1cedc 100%);
 }
 :root:not([data-theme='dark']) .app-bg-grad i {
   background:
@@ -212,7 +212,7 @@
     radial-gradient(
       circle at center,
       transparent 0 var(--dm-bg-hole),
-      rgba(245, 242, 252, var(--dm-bg-grid-l)) calc(var(--dm-bg-hole) + 0.5px)
+      rgba(216, 214, 226, var(--dm-bg-grid-l)) calc(var(--dm-bg-hole) + 0.5px)
     ),
     radial-gradient(
       circle at center,

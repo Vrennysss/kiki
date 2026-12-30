@@ -2,9 +2,9 @@
 /* Дизайн-токены и базовые компоненты KIKI (из макетов mockups/kiki-v8.html) */
 :root {
   --mint: #b7ead3; --peach: #ffcdba; --lilac: #d5c6fa; --sky: #badffa; --butter: #ffeba3; --rose: #f8c3d9;
-  --bg: #f5f2fc; --surface: #fff; --surface-2: #ece7f8; --ink: #2b2542; --ink-2: #6a6485;
-  --line: rgba(43, 37, 66, 0.09); --mix: 72%; --tint-ink: var(--ink);
-  --shadow: 0 18px 40px -22px rgba(70, 50, 130, 0.35);
+  --bg: #d8d6e2; --surface: #e8e6f0; --surface-2: #dcd9e7; --ink: #1c192b; --ink-2: #56506e;
+  --line: rgba(32, 28, 52, 0.20); --mix: 64%; --tint-ink: var(--ink);
+  --shadow: 0 4px 14px rgba(26, 22, 46, 0.09);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, Consolas, monospace;
   --display: 'Pixelify Sans', var(--mono);
@@ -14,7 +14,7 @@
   --disp-w: 600;
   --led-w: 600;
   --led-ls: 0.02em;
-  --danger: #c2415f;
+  --danger: #b82644;
   /* Параметры оптики Dot-Matrix (управляются data-dm="off|low|high") */
   --dm-bg-boost: 1;
   --dm-bg-grid: 0;
@@ -31,14 +31,14 @@
   --rail-w: 84px;
   --rail-sl: 46px;
   --rail-slot-s: 56px;
-  --rail-bg-top: color-mix(in srgb, var(--bg-k1, var(--lilac)) 20%, #ffffff);
-  --rail-bg-mid: rgba(251, 249, 255, 0.96);
-  --rail-bg-bot: color-mix(in srgb, var(--bg-k1, var(--lilac)) 14%, #f7f4fd);
-  --rail-line: color-mix(in srgb, var(--bg-o1, var(--lilac)) 26%, rgba(43, 37, 66, 0.14));
-  --rail-edge: color-mix(in srgb, var(--bg-o1, var(--lilac)) 52%, rgba(43, 37, 66, 0.22));
-  --rail-slot-div: color-mix(in srgb, var(--bg-o1, var(--lilac)) 22%, rgba(43, 37, 66, 0.12));
-  --rail-slot-hover: linear-gradient(90deg, color-mix(in srgb, var(--bg-o1, var(--lilac)) 7%, transparent) 0%, color-mix(in srgb, var(--bg-o1, var(--lilac)) 16%, transparent) 100%);
-  --rail-slot-active: linear-gradient(90deg, color-mix(in srgb, var(--bg-o1, var(--lilac)) 13%, transparent) 0%, color-mix(in srgb, var(--bg-o1, var(--lilac)) 28%, transparent) 100%);
+  --rail-bg-top: color-mix(in srgb, var(--bg-o1, var(--lilac)) 8%, #d2cee0);
+  --rail-bg-mid: #cdc9db;
+  --rail-bg-bot: color-mix(in srgb, var(--bg-o1, var(--lilac)) 6%, #c5c0d5);
+  --rail-line: color-mix(in srgb, var(--bg-o1, var(--lilac)) 22%, rgba(32, 28, 52, 0.24));
+  --rail-edge: color-mix(in srgb, var(--bg-o1, var(--lilac)) 38%, rgba(32, 28, 52, 0.32));
+  --rail-slot-div: color-mix(in srgb, var(--bg-o1, var(--lilac)) 16%, rgba(32, 28, 52, 0.20));
+  --rail-slot-hover: linear-gradient(90deg, color-mix(in srgb, var(--bg-o1, var(--lilac)) 9%, transparent) 0%, color-mix(in srgb, var(--bg-o1, var(--lilac)) 20%, transparent) 100%);
+  --rail-slot-active: linear-gradient(90deg, color-mix(in srgb, var(--bg-o1, var(--lilac)) 16%, transparent) 0%, color-mix(in srgb, var(--bg-o1, var(--lilac)) 32%, transparent) 100%);
 }
 :root[data-dm='low'] {
   --dm-bg-boost: 1.15;
@@ -84,9 +84,9 @@
    the same viewport, so they do not shift either. */
 :root {
   --sb-size: 10px;
-  --sb-track: color-mix(in srgb, var(--lilac) 14%, transparent);
-  --sb-thumb: color-mix(in srgb, var(--lilac) 85%, #8e82bd);
-  --sb-thumb-hover: color-mix(in srgb, var(--lilac) 55%, #6f61a8);
+  --sb-track: transparent;
+  --sb-thumb: rgba(58, 52, 82, 0.30);
+  --sb-thumb-hover: rgba(58, 52, 82, 0.48);
 }
 :root[data-theme='dark'] {
   --sb-track: rgba(255, 255, 255, 0.04);
@@ -483,7 +483,7 @@ dialog::backdrop { background: rgba(16, 10, 34, 0.54); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* значки списков, календарей, вишлистов и зон */
-:root { --mark-detail: rgba(255, 255, 255, 0.88); }
+:root { --mark-detail: rgba(232, 230, 240, 0.90); }
 :root[data-theme='dark'] { --mark-detail: rgba(14, 12, 26, 0.7); }
 .mrk { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; margin-right: 0.3em; color: color-mix(in srgb, var(--c, var(--ink-2)) 62%, #2b2542); }
 :root[data-theme='dark'] .mrk { color: var(--c, var(--ink-2)); }
