@@ -8,6 +8,7 @@ import { CalendarFormDialog } from '../components/CalendarFormDialog'
 import { DayAgenda } from '../components/DayAgenda'
 import { EventDialog } from '../components/EventDialog'
 import { IconCalendar, IconCheck, IconCross, IconGift, IconLock, IconPlus, IconTarget, IconUsers } from '../components/Icons'
+import { CalMarker } from '../components/CalMarker'
 import { Mark } from '../components/Mark'
 import { MonthGrid } from '../components/MonthGrid'
 import { WeekGrid, type AllDayItem } from '../components/WeekGrid'
@@ -326,7 +327,7 @@ export function Calendar() {
   const busyDays = Object.values(summary).filter((d) => d.events > 0).length
 
   return (
-    <section>
+    <section className="cal-page">
       <div className="whead cal-head">
         <div>
           <h1>{titleOf(view, anchor, start)}</h1>
@@ -382,7 +383,7 @@ export function Calendar() {
         {mine.map((c) => (
           <span key={c.id} className={`cchip tint c-${c.color}${c.visible ? ' on' : ''}`}>
             <button className="ct" aria-pressed={c.visible} onClick={() => toggle(c)}>
-              {c.icon ? <Mark name={c.icon} className="cico" /> : <i className={`dot c-${c.color}`} />}
+              {c.icon ? <Mark name={c.icon} className="cico" /> : <CalMarker color={c.color} outline={!c.visible} />}
               {c.name}
               {c.members.length > 1 ? <IconUsers /> : <IconLock />}
             </button>

@@ -1,3 +1,4 @@
+import { PICKABLE_GROUP_ICONS } from './VaultIcons'
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -9,7 +10,7 @@ describe('значки', () => {
     const py = serverIcons
     const tuple = py.slice(py.indexOf('ICON_KEYS = ('), py.indexOf(')\n', py.indexOf('ICON_KEYS = (')))
     const server = [...tuple.matchAll(/"([a-z]+)"/g)].map((m) => m[1])
-    expect([...MARK_KEYS].sort()).toEqual([...server].sort())
+    expect([...new Set([...MARK_KEYS, ...PICKABLE_GROUP_ICONS.map((g) => g.id)])].sort()).toEqual([...server].sort())
   })
 
   it('у каждого значка есть название и рисунок', () => {

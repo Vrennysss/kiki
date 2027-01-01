@@ -8,14 +8,14 @@ import { api, errText } from '../api/client'
 import type { FileGroup, VaultFile, Zone, ZoneFile } from '../api/types'
 import { AddToZoneDialog } from '../components/AddToZoneDialog'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { VaultFileIcon } from '../components/VaultIcons'
 import { GroupFormDialog, GroupHeader, GroupSelect } from '../components/GroupBits'
-import { IconBack, IconCheck, IconClock, IconCross, IconDownload, IconEdit, IconFile, IconImage, IconPlus, IconShare } from '../components/Icons'
+import { IconBack, IconCheck, IconClock, IconCross, IconDownload, IconEdit, IconPlus, IconShare } from '../components/Icons'
 import { MemberAvatar } from '../components/Person'
-import { SHAPES } from '../components/WishRow'
 import { ZoneFormDialog } from '../components/ZoneFormDialog'
 import { kDenied, kReact } from '../kiki/runtime'
 import { groupSections } from '../lib/groups'
-import { downloadUrl, fmtSize, isImageName, untilShort } from '../lib/vault'
+import { downloadUrl, fmtSize, untilShort } from '../lib/vault'
 import { useAuth } from '../store/auth'
 import { useUi } from '../store/ui'
 import { useZones } from '../store/zones'
@@ -144,7 +144,7 @@ export function ZoneDetail() {
   }
 
   return (
-    <section>
+    <section className="vault-page">
       <TransitionLink to="/vault" className="back" restoreScroll><IconBack />Все зоны</TransitionLink>
       <div className="whead">
         <div>
@@ -209,11 +209,9 @@ export function ZoneDetail() {
             {groups.length > 0 && <GroupHeader group={sec.group} count={sec.items.length} onEdit={zone.is_owner && sec.group ? () => setGroupDialog({ group: sec.group }) : undefined} />}
             <ul className="wl-list vlist" style={{ marginTop: groups.length > 0 ? 8 : undefined }}>
               {sec.items.length === 0 && <li className="empty">В этой группе пока пусто.</li>}
-              {sec.items.map((f, i) => (
+              {sec.items.map((f) => (
                 <li key={f.id} className="file">
-                  <span className={`fi tint c-${zone.color}`} style={{ borderRadius: SHAPES[i % 4] }}>
-                    {isImageName(f.name) ? <IconImage /> : <IconFile />}
-                  </span>
+                  <VaultFileIcon filename={f.name} />
                   <div className="t">
                     <b>{f.name}</b>
                     <div className="meta">

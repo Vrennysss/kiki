@@ -5,6 +5,9 @@ ICON_KEYS = (
     "home", "heart", "work", "cake", "plane", "school", "paw", "sport", "health", "car",
     "cart", "tree", "cup", "music", "game", "book", "camera", "star", "sun", "moon",
     "baby", "gift", "tooth", "wrench", "ball", "leaf", "coin", "pin", "film", "bell", "people",
+    "passports", "contracts", "medicine", "finance", "auto", "travel", "study",
+    "family", "pets", "tech", "taxes", "insurance", "invest", "projects",
+    "servers", "photos", "books", "recipes", "gifts", "secret",
 )
 
 

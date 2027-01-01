@@ -1,111 +1,94 @@
-/* Календари и сетка недели/дня/месяца/года — стиль «Звёздная карта» (Вариант B) */
+/* Calm Cosmos (OLED) + Soft Dusk (Light) calendar theme */
+
+/* Distinct accent colors scoped to Calendar and .ci-tip */
+.cal-page .c-lilac,  .ci-tip.c-lilac  { --c: #7c3aed; --cd: #7c3aed; }
+.cal-page .c-mint,   .ci-tip.c-mint   { --c: #059669; --cd: #059669; }
+.cal-page .c-sky,    .ci-tip.c-sky    { --c: #0284c7; --cd: #0284c7; }
+.cal-page .c-peach,  .ci-tip.c-peach  { --c: #ea580c; --cd: #ea580c; }
+.cal-page .c-butter, .ci-tip.c-butter { --c: #ca8a04; --cd: #ca8a04; }
+.cal-page .c-rose,   .ci-tip.c-rose   { --c: #db2777; --cd: #db2777; }
+
+:root[data-theme='dark'] .cal-page .c-lilac,  :root[data-theme='dark'] .ci-tip.c-lilac  { --c: #a78bfa; --cd: #a78bfa; }
+:root[data-theme='dark'] .cal-page .c-mint,   :root[data-theme='dark'] .ci-tip.c-mint   { --c: #34d399; --cd: #34d399; }
+:root[data-theme='dark'] .cal-page .c-sky,    :root[data-theme='dark'] .ci-tip.c-sky    { --c: #38bdf8; --cd: #38bdf8; }
+:root[data-theme='dark'] .cal-page .c-peach,  :root[data-theme='dark'] .ci-tip.c-peach  { --c: #fb923c; --cd: #fb923c; }
+:root[data-theme='dark'] .cal-page .c-butter, :root[data-theme='dark'] .ci-tip.c-butter { --c: #facc15; --cd: #facc15; }
+:root[data-theme='dark'] .cal-page .c-rose,   :root[data-theme='dark'] .ci-tip.c-rose   { --c: #f472b6; --cd: #f472b6; }
+
+/* Quiet header links without borders */
+.cal-quiet {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px;
+  font-size: 13px; font-weight: 500; color: var(--ink-2); background: transparent;
+  transition: color 0.18s, background-color 0.18s;
+}
+.cal-quiet .ib { display: inline-flex; align-items: center; }
+.cal-quiet svg { width: 15px; height: 15px; opacity: 0.78; }
+@media (hover: hover) {
+  .cal-quiet:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+}
+
+/* Geometric calendar marker */
+.cal-mk { display: inline-block; flex: none; color: var(--c, var(--lilac)); }
+
+/* Calendar chips: active tinted + filled marker; inactive matte + outline */
 .cchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .cchip {
-  display: inline-flex; align-items: center; gap: 2px; border-radius: 10px 4px 10px 10px;
-  background: color-mix(in srgb, var(--c) 32%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, rgba(43, 37, 66, 0.18));
+  display: inline-flex; align-items: center; gap: 2px; border-radius: 12px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
   padding: 2px 4px 2px 2px;
-  transition: opacity 0.25s, box-shadow 0.2s, background-color 0.2s;
+  transition: box-shadow 0.2s, background-color 0.2s, color 0.2s;
+}
+.cchip.on {
+  background: color-mix(in srgb, var(--c) 15%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
 }
 :root[data-theme='dark'] .cchip {
-  background: color-mix(in srgb, var(--c) 12%, rgba(12, 11, 20, 0.92));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
+  background: #1a1b28;
+  box-shadow: inset 0 0 0 1px rgba(226, 222, 248, 0.14);
+}
+:root[data-theme='dark'] .cchip.on {
+  background: color-mix(in srgb, var(--c) 15%, #1a1b28);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
 }
 @media (hover: hover) {
   .cchip:hover {
-    background: color-mix(in srgb, var(--c) 44%, var(--surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 72%, #2b2542);
+    background: color-mix(in srgb, var(--c) 22%, var(--surface-2));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent);
   }
   :root[data-theme='dark'] .cchip:hover {
-    background: color-mix(in srgb, var(--c) 20%, rgba(16, 15, 28, 0.96));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 62%, transparent);
+    background: color-mix(in srgb, var(--c) 22%, #1a1b28);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 65%, transparent);
   }
 }
-.cchip .ct { display: inline-flex; gap: 8px; align-items: center; padding: 7px 8px 7px 12px; font-size: 13.5px; font-weight: 500; color: var(--ink); }
-:root[data-theme='dark'] .cchip .ct, :root[data-theme='dark'] .cchip .cm { color: var(--c); }
-.cchip .ct svg { width: 14px; height: 14px; opacity: 0.7; }
-.cchip .cm { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); opacity: 0.6; transition: opacity 0.2s; text-decoration: none; }
-@media (hover: hover) { .cchip .cm:hover { opacity: 1; } }
-.cchip .cm svg { width: 16px; height: 16px; }
-.cchip:not(.on) { opacity: 0.45; }
-.cchip:not(.on) .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--ink-2); }
+.cchip .ct { display: inline-flex; gap: 7px; align-items: center; padding: 6px 8px 6px 11px; font-size: 13px; font-weight: 500; color: var(--ink); }
+.cchip:not(.on) .ct { color: var(--ink-2); }
+.cchip:not(.on) .cal-mk { opacity: 0.7; }
+.cchip .ct svg:not(.cal-mk) { width: 13px; height: 13px; opacity: 0.62; }
+.cchip .cm { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); opacity: 0.65; transition: opacity 0.2s, color 0.2s; text-decoration: none; }
+@media (hover: hover) { .cchip .cm:hover { opacity: 1; color: var(--ink); } }
+.cchip .cm svg { width: 15px; height: 15px; }
 .weekbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .weekbar .mini { min-width: 40px; }
 
-/* Общая астрономическая пластина «Звёздная карта» для Недели/Дня, Месяца и мини-месяцев Года */
+/* Matte plates (no top neon bar, no dot-matrix header mist) */
 .cal, .month, .ym {
   position: relative;
   isolation: isolate;
   contain: layout style;
-  border-radius: 22px 8px 22px 22px;
-  background: linear-gradient(180deg, rgba(186, 174, 228, 0.22) 0%, #e8e6f0 24%, #e5e3ee 100%);
+  border-radius: 18px;
+  background: #e8e6f0;
   border: 1px solid rgba(32, 28, 52, 0.20);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 14px rgba(26, 22, 46, 0.09);
 }
 :root[data-theme='dark'] .cal,
 :root[data-theme='dark'] .month,
 :root[data-theme='dark'] .ym {
-  background: linear-gradient(180deg, rgba(159, 133, 255, 0.12) 0%, rgba(11, 10, 20, 0.88) 24%, rgba(8, 7, 15, 0.92) 100%);
-  border: 1px solid rgba(213, 198, 250, 0.26);
-  box-shadow: inset 0 1px 0 rgba(213, 198, 250, 0.18), 0 12px 26px -16px rgba(0, 0, 0, 0.82);
-}
-.cal::before, .month::before, .ym::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 18px;
-  right: 18px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #6846d4 24%, #226eb2 50%, #6846d4 76%, transparent);
-  opacity: 0.72;
-  pointer-events: none;
-  z-index: 3;
-}
-:root[data-theme='dark'] .cal::before,
-:root[data-theme='dark'] .month::before,
-:root[data-theme='dark'] .ym::before {
-  background: linear-gradient(90deg, transparent, var(--bg-k1, var(--lilac)) 24%, var(--sky) 50%, var(--bg-k1, var(--lilac)) 76%, transparent);
-  opacity: 1;
-}
-/* Слой 3 Dot-Matrix: микро-перфорация 4×4px в световой шапке календаря (строго под текстом) */
-:root[data-dm='low'] .cal::after,
-:root[data-dm='high'] .cal::after,
-:root[data-dm='low'] .month::after,
-:root[data-dm='high'] .month::after,
-:root[data-dm='low'] .ym::after,
-:root[data-dm='high'] .ym::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 60px;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.72;
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, var(--bg-o1, var(--lilac)) var(--dm-hdr-dot), transparent) 0 1px,
-    transparent 1.45px
-  );
-  background-size: 4px 4px;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 52%, transparent 100%);
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.24) 52%, transparent 100%);
-}
-:root[data-dm='low'] .cal::after,
-:root[data-dm='low'] .month::after,
-:root[data-dm='low'] .ym::after {
-  opacity: 0.55;
-}
-:root[data-dm='low'] .ym::after,
-:root[data-dm='high'] .ym::after {
-  height: 38px;
+  background: #12131d;
+  border: 1px solid rgba(226, 222, 248, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 6px 20px rgba(0, 0, 0, 0.5);
 }
 
-/* виды «Неделя» и «День» */
 .cal { margin-top: 20px; padding: 14px 12px 12px 6px; overflow-x: auto; }
 .calgrid { display: grid; grid-template-columns: 46px repeat(7, minmax(78px, 1fr)); min-width: 640px; }
 .dayh { text-align: center; padding: 4px 0 12px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
@@ -114,13 +97,13 @@
 .hours span { position: absolute; right: 8px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--ink-2); transform: translateY(-50%); font-variant-numeric: tabular-nums; }
 .col {
   position: relative;
-  border-left: 1px dashed color-mix(in srgb, var(--o1, #7e57f2) 16%, transparent);
-  background: repeating-linear-gradient(to bottom, transparent 0 55px, color-mix(in srgb, var(--o1, #7e57f2) 14%, transparent) 55px 56px);
+  border-left: 1px solid rgba(32, 28, 52, 0.11);
+  background: repeating-linear-gradient(to bottom, transparent 0 55px, rgba(32, 28, 52, 0.09) 55px 56px);
   cursor: cell;
 }
 :root[data-theme='dark'] .col {
-  border-left-color: rgba(213, 198, 250, 0.14);
-  background: repeating-linear-gradient(to bottom, transparent 0 55px, rgba(213, 198, 250, 0.12) 55px 56px);
+  border-left-color: rgba(226, 222, 248, 0.085);
+  background: repeating-linear-gradient(to bottom, transparent 0 55px, rgba(226, 222, 248, 0.075) 55px 56px);
 }
 .ev {
   position: absolute; border-radius: 4px 8px 8px 4px; padding: 6px 9px; font-size: 12px; line-height: 1.25;
@@ -147,10 +130,10 @@
 .ev small { display: block; opacity: 0.78; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .ev.evc { box-shadow: inset 3px 0 0 #e56b8e, inset 0 0 0 1.5px #e56b8e; }
 :root[data-theme='dark'] .ev.evc { box-shadow: inset 3px 0 0 #ff9db8, inset 0 0 0 1.5px #ff9db8, 0 0 14px -4px #ff9db8; }
-.col > .now { position: absolute; left: -5px; right: 0; height: 2px; background: var(--rose); z-index: 2; pointer-events: none; }
-.col > .now::before { content: ''; position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-radius: 2px; transform: rotate(45deg); background: var(--rose); }
-:root[data-theme='dark'] .col > .now { background: linear-gradient(90deg, #ff9db8, #d5c6fa); box-shadow: 0 0 12px var(--rose); }
-:root[data-theme='dark'] .col > .now::before { background: #ffb8d0; box-shadow: 0 0 10px var(--rose); }
+.col > .now { position: absolute; left: -4px; right: 0; height: 2px; background: #c42748; z-index: 2; pointer-events: none; }
+.col > .now::before { content: ''; position: absolute; left: 0; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #c42748; }
+:root[data-theme='dark'] .col > .now { background: #f27488; box-shadow: none; }
+:root[data-theme='dark'] .col > .now::before { background: #f27488; box-shadow: none; }
 .allday { display: grid; grid-template-columns: 46px repeat(7, minmax(78px, 1fr)); gap: 4px 0; padding: 0 0 10px; border-bottom: 1px solid color-mix(in srgb, var(--o1, #7e57f2) 18%, transparent); margin-bottom: 6px; }
 :root[data-theme='dark'] .allday { border-bottom-color: rgba(213, 198, 250, 0.16); }
 .allday .adl { grid-column: 1; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink-2); align-self: center; text-align: right; padding-right: 8px; line-height: 1.1; }
@@ -222,13 +205,13 @@
 .mh { text-align: center; padding: 6px 0 10px; font-family: var(--mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .mc {
   position: relative; min-height: 104px; padding: 6px 5px 5px;
-  border-top: 1px solid color-mix(in srgb, var(--o1, #7e57f2) 18%, transparent);
-  border-left: 1px dashed color-mix(in srgb, var(--o1, #7e57f2) 16%, transparent);
+  border-top: 1px solid rgba(32, 28, 52, 0.12);
+  border-left: 1px solid rgba(32, 28, 52, 0.10);
   display: flex; flex-direction: column; gap: 3px; cursor: pointer; transition: background 0.2s;
 }
 :root[data-theme='dark'] .mc {
-  border-top-color: rgba(213, 198, 250, 0.16);
-  border-left-color: rgba(213, 198, 250, 0.14);
+  border-top-color: rgba(226, 222, 248, 0.09);
+  border-left-color: rgba(226, 222, 248, 0.08);
 }
 .mc:nth-child(7n + 8) { border-left: 0; }
 @media (hover: hover) {
@@ -238,8 +221,8 @@
 .mc.out { opacity: 0.42; }
 .mc.we .md { color: var(--danger); }
 .md { position: relative; display: grid; place-items: center; width: 28px; height: 28px; font-family: var(--mono); font-size: 13px; font-weight: 600; line-height: 1; letter-spacing: 0; color: var(--ink); border-radius: 50%; font-variant-numeric: tabular-nums; }
-.mc:has(.msp):not(.today) .md { background: rgba(232, 230, 240, 0.90); border-radius: 8px; box-shadow: 0 0 0 1px rgba(32, 28, 52, 0.18); }
-:root[data-theme='dark'] .mc:has(.msp):not(.today) .md { background: rgba(10, 9, 18, 0.8); color: #f6f4ff; box-shadow: 0 0 0 1px rgba(213, 198, 250, 0.22); }
+.mc:has(.msp):not(.today) .md { background: rgba(232, 230, 240, 0.88); border-radius: 7px; box-shadow: none; }
+:root[data-theme='dark'] .mc:has(.msp):not(.today) .md { background: rgba(14, 15, 24, 0.76); color: #f6f4ff; box-shadow: none; }
 :root[data-theme='dark'] .mc.we:has(.msp):not(.today) .md { color: var(--danger); }
 .madd { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); opacity: 0; transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
 .madd svg { width: 14px; height: 14px; }
@@ -321,51 +304,55 @@
 :root[data-dm='low'] .msp.l0,
 :root[data-dm='low'] .msp.l1,
 :root[data-dm='low'] .msp.l2 {
+  --hatch-b: color-mix(in srgb, var(--c) 14%, transparent);
   background-image: radial-gradient(
     circle at center,
-    color-mix(in srgb, var(--c) 16%, transparent) 0 1.05px,
-    transparent 1.55px
+    color-mix(in srgb, var(--c) 14%, transparent) 0 0.85px,
+    transparent 1.35px
   );
-  background-size: 6px 6px;
-  background-position: 1px 1px;
-  background-color: color-mix(in srgb, var(--c) 9%, transparent);
+  background-size: 4px 4px;
+  background-position: 0 0;
+  background-color: color-mix(in srgb, var(--c) 6%, transparent);
 }
 :root[data-dm='high'] .msp,
 :root[data-dm='high'] .msp.l0,
 :root[data-dm='high'] .msp.l1,
 :root[data-dm='high'] .msp.l2 {
+  --hatch-b: color-mix(in srgb, var(--c) 16%, transparent);
   background-image: radial-gradient(
     circle at center,
-    color-mix(in srgb, var(--c) 24%, transparent) 0 1.1px,
-    transparent 1.6px
+    color-mix(in srgb, var(--c) 19%, transparent) 0 0.85px,
+    transparent 1.35px
   );
-  background-size: 6px 6px;
-  background-position: 1px 1px;
-  background-color: color-mix(in srgb, var(--c) 9%, transparent);
+  background-size: 4px 4px;
+  background-position: 0 0;
+  background-color: color-mix(in srgb, var(--c) 6%, transparent);
 }
 :root:not([data-theme='dark'])[data-dm='low'] .msp,
 :root:not([data-theme='dark'])[data-dm='low'] .msp.l0,
 :root:not([data-theme='dark'])[data-dm='low'] .msp.l1,
 :root:not([data-theme='dark'])[data-dm='low'] .msp.l2 {
+  --hatch-b: color-mix(in srgb, var(--c) 20%, transparent);
   background-image: radial-gradient(
     circle at center,
-    color-mix(in srgb, color-mix(in srgb, var(--c) 46%, #1c192b) 22%, transparent) 0 1.05px,
-    transparent 1.55px
+    color-mix(in srgb, var(--c) 20%, transparent) 0 0.85px,
+    transparent 1.35px
   );
-  background-size: 6px 6px;
-  background-color: color-mix(in srgb, var(--c) 17%, transparent);
+  background-size: 4px 4px;
+  background-color: color-mix(in srgb, var(--c) 10%, transparent);
 }
 :root:not([data-theme='dark'])[data-dm='high'] .msp,
 :root:not([data-theme='dark'])[data-dm='high'] .msp.l0,
 :root:not([data-theme='dark'])[data-dm='high'] .msp.l1,
 :root:not([data-theme='dark'])[data-dm='high'] .msp.l2 {
+  --hatch-b: color-mix(in srgb, var(--c) 22%, transparent);
   background-image: radial-gradient(
     circle at center,
-    color-mix(in srgb, color-mix(in srgb, var(--c) 46%, #1c192b) 32%, transparent) 0 1.1px,
-    transparent 1.6px
+    color-mix(in srgb, var(--c) 26%, transparent) 0 0.85px,
+    transparent 1.35px
   );
-  background-size: 6px 6px;
-  background-color: color-mix(in srgb, var(--c) 17%, transparent);
+  background-size: 4px 4px;
+  background-color: color-mix(in srgb, var(--c) 11%, transparent);
 }
 :root[data-dm='low'] .msp.l1,
 :root[data-dm='high'] .msp.l1 { background-position: 4px 4px; }
@@ -448,8 +435,8 @@
 :root[data-theme='dark'] .yd.l3.has-d::after { background: #e57a50; box-shadow: none; }
 .ymk { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; font-size: 11px; line-height: 1; min-height: 11px; max-width: 100%; }
 .ymk .mrk { margin: 0; width: 11px; height: 11px; flex: none; }
+.ymk .ymk-c { display: inline-flex; align-items: center; flex: none; }
 .ymk .dot { width: 7px; height: 7px; flex: none; }
-:root[data-theme='dark'] .ymk .dot { box-shadow: 0 0 6px var(--c); }
 .yd.l3 .ymk .dot { box-shadow: inset 0 0 0 1px rgba(43, 37, 66, 0.28); }
 :root[data-theme='dark'] .yd.l3 .ymk .dot { box-shadow: inset 0 0 0 1px rgba(43, 37, 66, 0.35); }
 .ymk b { font-family: var(--mono); font-size: 9.5px; font-weight: 600; opacity: 0.78; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -459,7 +446,7 @@
   background: #e8e6f0; border: 1px solid rgba(32, 28, 52, 0.20); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 :root[data-theme='dark'] .ylegend {
-  background: rgba(11, 10, 19, 0.92); border-color: rgba(213, 198, 250, 0.22);
+  background: #12131d; border-color: rgba(226, 222, 248, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
 .ylegend i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 @media (max-width: 560px) { .yd { min-height: 36px; padding: 3px 4px; } }
@@ -594,6 +581,7 @@
 .ci-tip.below::after { bottom: auto; top: -6px; box-shadow: -2px -2px 4px rgba(30, 22, 54, 0.08); }
 .ci-tip-head { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
 .ci-tip-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c, var(--lilac)); }
+.ci-tip-mk { flex: none; color: var(--c, var(--lilac)); }
 .ci-tip-kind { font-weight: 600; letter-spacing: 0.01em; }
 .ci-tip-done {
   margin-left: auto; padding: 1px 7px; border-radius: 8px; font-size: 11px; font-weight: 600;

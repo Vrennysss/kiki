@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
 import type { DayItem } from '../lib/month'
+import { CalMarker } from './CalMarker'
 
 interface Props {
   item: DayItem
@@ -31,7 +32,7 @@ export function CalendarItemTip({ item, day, anchor }: Props) {
   return createPortal(
     <div className={`ci-tip c-${item.color}${below ? ' below' : ''}${item.done ? ' done' : ''}`} style={style} role="tooltip">
       <div className="ci-tip-head">
-        <span className="ci-tip-dot" aria-hidden="true" />
+        <CalMarker color={item.color} size={10} className="ci-tip-mk" />
         <span className="ci-tip-kind">{KIND_LABEL[item.kind]}</span>
         {item.done && <span className="ci-tip-done">Выполнено</span>}
       </div>

@@ -4,20 +4,17 @@ import { SPACE_COLORS, type FileGroup, type SpaceColor } from '../api/types'
 import { Dialog } from './Dialog'
 import { ConfirmButton } from './ConfirmButton'
 import { SpaceColors } from './controls'
-import { IconFile } from './Icons'
-import { Mark, MarkPicker } from './Mark'
+import { VaultGroupIcon, VaultGroupIconPicker } from './VaultIcons'
 
-/** Заголовок раздела группы: значок, название, сколько файлов и кнопка правки. */
+/** Заголовок раздела группы: космическая HUD-иконка, название, сколько файлов и тихая кнопка правки. */
 export function GroupHeader({ group, count, onEdit }: { group: FileGroup | null; count: number; onEdit?: () => void }) {
   return (
     <div className="ghd">
-      {group ? <Mark name={group.icon} color={group.color} className="gi" /> : null}
-      {group && !group.icon && <i className={`dot c-${group.color}`} />}
-      {!group && <IconFile />}
+      <VaultGroupIcon name={group?.icon || 'none'} color={group?.color} size={17} className="gi" />
       <h3>{group ? group.name : 'Без группы'}</h3>
       <span className="gc">{count}</span>
       {group && onEdit && (
-        <button className="mini" onClick={onEdit} aria-label={`Изменить группу «${group.name}»`}>
+        <button className="ghd-edit" onClick={onEdit} aria-label={`Изменить группу «${group.name}»`}>
           Изменить
         </button>
       )}
@@ -115,7 +112,7 @@ export function GroupFormDialog({ open, onClose, createUrl, itemUrl, group, onSa
         <div className="fld">
           Значок
           <div style={{ marginTop: 8 }}>
-            <MarkPicker value={icon} onChange={setIcon} />
+            <VaultGroupIconPicker value={icon} color={color} onChange={setIcon} />
           </div>
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}

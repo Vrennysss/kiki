@@ -4,7 +4,7 @@ import { TransitionLink } from '../components/TransitionLink'
 import { api, errText } from '../api/client'
 import type { Wishlist } from '../api/types'
 import { AppearanceDialog } from '../components/AppearanceDialog'
-import { IconCheck, IconCross, IconEdit, IconLink, IconLock, IconUsers } from '../components/Icons'
+import { IconCheck, IconCross, IconEdit, IconLink, IconLock, IconPlus, IconUsers } from '../components/Icons'
 import { Mark } from '../components/Mark'
 import { MemberAvatar } from '../components/Person'
 import { WishlistFormDialog } from '../components/WishlistFormDialog'
@@ -15,6 +15,8 @@ import { plural } from '../lib/dates'
 import { useUi } from '../store/ui'
 import { useWishlists } from '../store/wishlists'
 
+const LED_SEGS = 12
+
 interface WishlistTileProps {
   wishlist: Wishlist
   index?: number
@@ -24,6 +26,7 @@ interface WishlistTileProps {
 }
 
 export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, onEdit }: WishlistTileProps) {
+  const theme = useUi((s) => s.theme)
   const cover = w.cover
   const layout = cover?.layout
   const shapeIdx = (index + (kind === 'other' ? 2 : 0)) % 4
@@ -32,7 +35,7 @@ export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, on
 
   const img = cover ? (
     <img
-      src={coverSrc(cover)}
+      src={coverSrc(cover, theme)}
       alt=""
       draggable={false}
       style={{ objectPosition: `${cover.x}% ${cover.y}%`, transform: `scale(${cover.zoom})`, transformOrigin: `${cover.x}% ${cover.y}%` }}
@@ -42,6 +45,8 @@ export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, on
   const owner = w.members.find((m) => m.user_id === w.owner_id)
   const accepted = w.members.filter((m) => m.status === 'ok' && m.user_id !== w.owner_id)
   const free = w.free ?? 0
+  const taken = Math.max(0, w.total - free)
+  const lit = w.total > 0 ? Math.min(LED_SEGS, Math.round((taken / w.total) * LED_SEGS)) : 0
 
   const head = (
     <>
@@ -85,6 +90,13 @@ export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, on
           {w.total === 0 ? 'Пока пусто' : free ? plural(free, 'свободный подарок', 'свободных подарка', 'свободных подарков') : 'Всё выбрано'}
         </span>
       </div>
+      {w.total > 0 && (
+        <div className="list-led wl-tile-led" aria-label={`Выбрано ${taken} из ${w.total}`}>
+          {Array.from({ length: LED_SEGS }, (_, k) => (
+            <span key={k} className={`list-led-seg${k < lit ? ' on' : ''}`} />
+          ))}
+        </div>
+      )}
       {owner && <span className="stack"><MemberAvatar m={owner} size={26} /></span>}
     </>
   )
@@ -92,7 +104,7 @@ export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, on
   let body
   if (cover && layout === 'hdr') body = <><div className="cvr cvr-hdr">{img}</div>{head}{rest}</>
   else if (cover && layout === 'mark') body = <><div className="hrow"><div className="cvr cvr-mark">{img}</div><div>{head}</div></div>{rest}</>
-  else if (cover) body = <><div className="cvr cvr-bg">{img}</div><div className="scrim" /><div className="pane">{head}{rest}</div></>
+  else if (cover) body = <><div className="cvr cvr-bg">{img}</div>{head}{rest}</>
   else body = <>{head}{rest}</>
 
   const wrapCls = `tw${w.tile_size ? ` sz-${w.tile_size}` : ''}`
@@ -151,9 +163,19 @@ export function Wishlists() {
   }
 
   return (
-    <section>
-      <h1>Вишлисты</h1>
-      <p className="sub">Составляйте списки по темам и делитесь ими с семьёй или друзьями.</p>
+    <section className="wl-page">
+      <div className="whead wl-head">
+        <div>
+          <h1>Вишлисты</h1>
+          <p className="sub">Списки желаний для семьи и друзей. Выбранное скрыто от автора.</p>
+        </div>
+        {loaded && (
+          <button type="button" className="btn" onClick={() => setCreating(true)}>
+            <IconPlus />
+            <span>Новый вишлист</span>
+          </button>
+        )}
+      </div>
 
       {invites.map((w) => {
         const owner = w.members.find((m) => m.user_id === w.owner_id)
@@ -172,7 +194,10 @@ export function Wishlists() {
         )
       })}
 
-      <div className="sec-h"><h2>Мои желания</h2></div>
+      <div className="sec-h wl-sec-h">
+        <h2>Мои желания</h2>
+        <span className="wl-sec-cnt">{own.length}</span>
+      </div>
       <div className="tiles">
         {own.map((w, i) => (
           <WishlistTile key={w.id} wishlist={w} index={i} kind="own" onEdit={() => setStyling(w)} />
@@ -182,8 +207,10 @@ export function Wishlists() {
 
       {others.length > 0 && (
         <>
-          <div className="sec-h"><h2>Идеи для подарков</h2></div>
-          <p className="sub" style={{ marginTop: 4 }}>Списки, которыми поделились с вами. Выбранное скрыто от автора.</p>
+          <div className="sec-h wl-sec-h">
+            <h2>Идеи для подарков</h2>
+            <span className="wl-sec-cnt">{others.length}</span>
+          </div>
           <div className="tiles">
             {others.map((w, i) => (
               <WishlistTile key={w.id} wishlist={w} index={i} kind="other" />

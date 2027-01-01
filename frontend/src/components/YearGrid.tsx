@@ -2,6 +2,7 @@ import type { Calendar } from '../api/types'
 import { DAY_NAMES } from '../lib/week'
 import { isoLocal } from '../lib/dates'
 import { density, monthName, monthWeeks, sameDay, sameMonth, type DaySummary } from '../lib/month'
+import { CalMarker } from './CalMarker'
 import { Mark } from './Mark'
 
 const MAX_MARKS = 2
@@ -55,7 +56,7 @@ export function YearGrid({ year, today, summary, calendars, onOpenDay, onOpenMon
                         <span className="n">{day.getDate()}</span>
                         {cals.length > 0 && (
                           <span className="ymk">
-                            {cals.slice(0, MAX_MARKS).map((c) => (c.icon ? <Mark key={c.id} name={c.icon} color={c.color} /> : <i key={c.id} className={`dot c-${c.color}`} />))}
+                            {cals.slice(0, MAX_MARKS).map((c) => (c.icon ? <Mark key={c.id} name={c.icon} color={c.color} /> : <span key={c.id} className={`ymk-c c-${c.color}`}><CalMarker color={c.color} size={8} /></span>))}
                             {cals.length > MAX_MARKS && <b>+{cals.length - MAX_MARKS}</b>}
                           </span>
                         )}

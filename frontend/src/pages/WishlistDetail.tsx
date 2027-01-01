@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TransitionLink } from '../components/TransitionLink'
 import { Mark } from '../components/Mark'
 import { Navigate, useParams } from 'react-router-dom'
@@ -7,17 +7,22 @@ import { useViewNav } from '../lib/useViewNav'
 import { api, errText } from '../api/client'
 import type { WishItem, Wishlist } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
-import { IconBack, IconCheck, IconCross, IconEdit, IconEye, IconGift, IconLink, IconLock, IconPlus, IconShare, IconUsers } from '../components/Icons'
+import { IconArchive, IconBack, IconCheck, IconCross, IconEdit, IconEye, IconGift, IconLink, IconLock, IconPlus, IconShare, IconUsers } from '../components/Icons'
 import { MemberAvatar } from '../components/Person'
+import { WishImg } from '../components/WishImg'
 import { WishItemDialog } from '../components/WishItemDialog'
 import { WishlistFormDialog } from '../components/WishlistFormDialog'
-import { WishRow } from '../components/WishRow'
 import { WishShareDialog } from '../components/WishShareDialog'
 import { kDenied, kReact } from '../kiki/runtime'
-import { imageFrom } from '../lib/wish'
+import { plural } from '../lib/dates'
+import { imageFrom, PRIORITY_TEXT } from '../lib/wish'
 import { useAuth } from '../store/auth'
 import { useUi } from '../store/ui'
 import { useWishlists } from '../store/wishlists'
+
+type WishFilter = 'all' | 'p3' | 'p2' | 'p1' | 'free' | 'archive'
+
+const LED_SEGS = 20
 
 export function WishlistDetail() {
   const id = Number(useParams().id)
@@ -31,6 +36,7 @@ export function WishlistDetail() {
   const [items, setItems] = useState<WishItem[]>(() => cachedItems ?? [])
   const [loaded, setLoaded] = useState(() => cachedItems !== undefined)
   const [missing, setMissing] = useState(false)
+  const [filter, setFilter] = useState<WishFilter>('all')
   const [dialog, setDialog] = useState<'share' | 'edit' | null>(null)
   const [itemDialog, setItemDialog] = useState<{ item: WishItem | null; file: File | null } | null>(null)
 
@@ -93,7 +99,6 @@ export function WishlistDetail() {
     void api.get<Wishlist>(`/wishlists/${id}/`).then((r) => upsert(r.data))
   }
 
-  /** Владелец отмечает подарок подаренным: он уходит в свёрнутый раздел внизу. */
   async function setGiven(item: WishItem, given: boolean) {
     const res = await guard(() => api.patch<WishItem>(`/wishlist-items/${item.id}/`, { given }))
     if (!res) return
@@ -134,13 +139,28 @@ export function WishlistDetail() {
     nav('/wishlists', { replace: true })
   }
 
+  const active = useMemo(() => items.filter((i) => !i.given), [items])
+  const givenItems = useMemo(() => items.filter((i) => i.given), [items])
+  const freeCount = useMemo(() => active.filter((i) => !i.reserved).length, [active])
+  const takenCount = active.length - freeCount
+  const ledLit = active.length > 0 ? Math.min(LED_SEGS, Math.round((takenCount / active.length) * LED_SEGS)) : 0
+
+  const shown = useMemo(() => {
+    if (filter === 'archive') return givenItems
+    if (filter === 'p3') return active.filter((i) => i.priority === 3)
+    if (filter === 'p2') return active.filter((i) => i.priority === 2)
+    if (filter === 'p1') return active.filter((i) => i.priority === 1)
+    if (filter === 'free') return active.filter((i) => !i.reserved)
+    return active
+  }, [active, givenItems, filter])
+
   if (missing || Number.isNaN(id)) return <Navigate to="/wishlists" replace />
   if (!wishlist) return null
   const owner = wishlist.members.find((m) => m.user_id === wishlist.owner_id)
 
   if (wishlist.my_status === 'pending') {
     return (
-      <section>
+      <section className="wl-page">
         <TransitionLink to="/wishlists" className="back" restoreScroll><IconBack />Все вишлисты</TransitionLink>
         <h1><Mark name={wishlist.icon} color={wishlist.color} className="mrk-h" />{wishlist.name}</h1>
         <div className={`inv tint c-${wishlist.color}`}>
@@ -158,105 +178,203 @@ export function WishlistDetail() {
     )
   }
 
-  const active = items.filter((i) => !i.given)
-  const givenItems = items.filter((i) => i.given)
   const accepted = wishlist.members.filter((m) => m.status === 'ok' && m.user_id !== wishlist.owner_id)
+  const filterOptions: { key: WishFilter; label: string; count: number }[] = [
+    { key: 'all', label: 'Все', count: active.length },
+    ...(!isOwner ? [{ key: 'free' as const, label: 'Свободные', count: freeCount }] : []),
+    { key: 'p3', label: 'Очень хочется', count: active.filter((i) => i.priority === 3).length },
+    { key: 'p2', label: 'Хочется', count: active.filter((i) => i.priority === 2).length },
+    { key: 'p1', label: 'Если попадётся', count: active.filter((i) => i.priority === 1).length },
+  ]
+
+  const renderCard = (it: WishItem, isGiven = false) => {
+    const r = it.reserved
+    const takenByOther = !isOwner && !!r && !r.by_me
+    const takenByMe = !isOwner && !!r && r.by_me
+    return (
+      <article key={it.id} className={`wv-card c-${wishlist.color}${takenByOther || isGiven ? ' is-dim' : ''}${takenByMe ? ' is-mine' : ''}`}>
+        <div className="wv-media">
+          <WishImg src={it.image} />
+          <span className={`wv-pr p${it.priority}`} title={PRIORITY_TEXT[it.priority]} aria-label={`Приоритет: ${PRIORITY_TEXT[it.priority]}`}>
+            {[1, 2, 3].map((k) => (
+              <i key={k} className={k <= it.priority ? 'on' : ''} />
+            ))}
+          </span>
+          {takenByMe && <span className="wv-badge mine">Вы дарите</span>}
+          {takenByOther && <span className="wv-badge taken">Выбрал(а) {r.name}{r.via_link ? ' · ссылка' : ''}</span>}
+          {isGiven && <span className="wv-badge given">Подарено</span>}
+        </div>
+
+        <div className="wv-body">
+          <h3 className="wv-title">{it.title}</h3>
+          <div className="wv-meta">
+            {it.shop &&
+              (it.shop_url ? (
+                <a className="wv-shop" href={it.shop_url} target="_blank" rel="noopener noreferrer nofollow">
+                  {it.shop.replace(/^https?:\/\//i, '')} ↗
+                </a>
+              ) : (
+                <span className="wv-shop">{it.shop}</span>
+              ))}
+            <span className="wv-pr-txt">{PRIORITY_TEXT[it.priority]}</span>
+          </div>
+        </div>
+
+        <div className="wv-foot">
+          <span className="wv-price">{it.price || 'Без цены'}</span>
+          <div className="wv-acts">
+            {isGiven ? (
+              isOwner ? (
+                <button className="wv-btn" onClick={() => setGiven(it, false)} aria-label="Вернуть в список">
+                  <IconCross />
+                  <span>Вернуть</span>
+                </button>
+              ) : (
+                <span className="wv-status">Подарено</span>
+              )
+            ) : isOwner ? (
+              <>
+                <button className="wv-ico" onClick={() => setGiven(it, true)} aria-label="Подарено" title="Отметить подаренным">
+                  <IconCheck />
+                </button>
+                <button className="wv-ico" onClick={() => setItemDialog({ item: it, file: null })} aria-label="Изменить" title="Изменить">
+                  <IconEdit />
+                </button>
+              </>
+            ) : !r ? (
+              <button className="wv-btn go" onClick={() => reserve(it, true)} aria-label="Я подарю">
+                <IconGift />
+                <span>Я подарю</span>
+              </button>
+            ) : r.by_me ? (
+              <button className="wv-btn" onClick={() => reserve(it, false)} aria-label="Передумать">
+                <IconCross />
+                <span>Передумать</span>
+              </button>
+            ) : (
+              <span className="wv-status">Занято</span>
+            )}
+          </div>
+        </div>
+      </article>
+    )
+  }
 
   return (
-    <section>
+    <section className={`wl-page c-${wishlist.color}`}>
       <TransitionLink to="/wishlists" className="back" restoreScroll><IconBack />Все вишлисты</TransitionLink>
-      <div className="whead">
-        <div>
-          <h1><Mark name={wishlist.icon} color={wishlist.color} className="mrk-h" />{wishlist.name}</h1>
-          <p className="sub">
-            {wishlist.note}
-            {!isOwner && owner ? `${wishlist.note ? '. ' : ''}Список ${owner.display_name}` : ''}
-          </p>
-          {isOwner && (
-            <div className="chips">
-              {wishlist.link ? (
-                <span className="chip"><IconLink />По ссылке</span>
-              ) : wishlist.members.length > 1 ? (
-                <span className="chip"><IconUsers />Близкие</span>
-              ) : (
-                <span className="chip"><IconLock />Только я</span>
+
+      <header className="wv-hud">
+        <div className="wv-hud-top">
+          <div className="wv-hud-info">
+            <h1><Mark name={wishlist.icon} color={wishlist.color} className="mrk-h" />{wishlist.name}</h1>
+            {(wishlist.note || (!isOwner && owner)) && (
+              <p className="wv-sub">
+                {wishlist.note}
+                {!isOwner && owner ? `${wishlist.note ? ' · ' : ''}Список ${owner.display_name}` : ''}
+              </p>
+            )}
+            <div className="wv-pills">
+              {isOwner && (
+                <span className="wv-pill">
+                  {wishlist.link ? <><IconLink />По ссылке</> : wishlist.members.length > 1 ? <><IconUsers />Близкие</> : <><IconLock />Только я</>}
+                </span>
               )}
-              {accepted.length > 0 && <span className="stack" style={{ paddingTop: 0 }}>{accepted.map((m) => <MemberAvatar key={m.user_id} m={m} size={26} />)}</span>}
+              <span className="wv-pill mono">
+                {plural(active.length, 'желание', 'желания', 'желаний')}
+              </span>
+              {!isOwner && active.length > 0 && (
+                <span className="wv-pill accent mono">
+                  {freeCount > 0 ? `Свободно: ${freeCount}` : 'Всё выбрано'}
+                </span>
+              )}
+              {accepted.length > 0 && (
+                <span className="stack" style={{ paddingTop: 0 }}>
+                  {accepted.map((m) => <MemberAvatar key={m.user_id} m={m} size={24} />)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {isOwner && (
+            <div className="wv-hud-acts">
+              <button className="btn" onClick={() => setItemDialog({ item: null, file: null })} aria-label="Добавить желание">
+                <IconPlus />
+                <span className="lbl">Добавить желание</span>
+              </button>
+              <button className="btn ghost" onClick={() => setDialog('share')} aria-label="Поделиться">
+                <IconShare />
+                <span className="lbl">Поделиться</span>
+              </button>
             </div>
           )}
         </div>
-        {isOwner && (
-          <div className="acts">
-            <button className="btn ghost" onClick={() => setItemDialog({ item: null, file: null })} aria-label="Добавить желание">
-              <IconPlus />
-              <span className="lbl">Добавить желание</span>
-            </button>
-            <button className="btn" onClick={() => setDialog('share')} aria-label="Поделиться">
-              <IconShare />
-              <span className="lbl">Поделиться</span>
-            </button>
+
+        {!isOwner && active.length > 0 && (
+          <div className="wv-led-row">
+            <div className="wv-led" aria-label={`Выбрано ${takenCount} из ${active.length}`}>
+              {Array.from({ length: LED_SEGS }, (_, k) => (
+                <span key={k} className={`wv-led-seg${k < ledLit ? ' on' : ''}`} />
+              ))}
+            </div>
+            <span className="wv-led-meta">{takenCount} / {active.length} выбрано</span>
           </div>
         )}
-      </div>
 
-      {isOwner ? (
-        <div className="note tint c-lilac">
-          <IconLock />
-          <span>Сюрприз сохранён. Вы не видите, кто и что уже выбрал. Картинку можно вставить прямо сюда через Ctrl+V.</span>
+        <div className="wv-hud-bot">
+          <div className="wv-filters" role="group" aria-label="Фильтр желаний">
+            {filterOptions.map((o) => (
+              <button
+                key={o.key}
+                type="button"
+                className={`wv-fchip${o.key === 'archive' ? ' arch' : ''}${filter === o.key ? ' on' : ''}`}
+                aria-pressed={filter === o.key}
+                onClick={() => setFilter(o.key)}
+              >
+                {o.key === 'archive' && <IconArchive />}
+                <span>{o.label}</span>
+                <b>{o.count}</b>
+              </button>
+            ))}
+          </div>
+          <p className="wv-hint">
+            {isOwner ? (
+              <><IconLock />Сюрприз сохранён · Ctrl+V вставит картинку</>
+            ) : (
+              <><IconEye />{owner?.display_name} не узнает, кто что выбрал</>
+            )}
+          </p>
         </div>
+      </header>
+
+      {loaded && active.length === 0 && givenItems.length === 0 ? (
+        <div className="wv-empty">
+          {isOwner ? 'Желаний пока нет. Добавьте первое или вставьте картинку через Ctrl+V.' : 'Автор пока ничего не добавил.'}
+        </div>
+      ) : shown.length === 0 && active.length > 0 ? (
+        <div className="wv-empty">По выбранному фильтру желаний нет.</div>
       ) : (
-        <div className="note tint c-sky">
-          <IconEye />
-          <span>Выберите подарок, чтобы никто не купил то же самое. {owner?.display_name} не узнает, что именно вы выбрали.</span>
+        <div className="wv-grid">
+          {shown.map((it) => renderCard(it, false))}
         </div>
       )}
-
-      <ul className="wl-list">
-        {loaded && active.length === 0 && givenItems.length === 0 && <li className="empty">{isOwner ? 'Желаний пока нет. Добавьте первое или вставьте картинку через Ctrl+V.' : 'Автор пока ничего не добавил.'}</li>}
-        {active.map((it, i) => {
-          const r = it.reserved
-          const takenByOther = !isOwner && !!r && !r.by_me
-          return (
-            <WishRow key={it.id} item={it} index={i} color={wishlist.color} taken={takenByOther}>
-              {isOwner ? (
-                <>
-                  <button className="mini go" onClick={() => setGiven(it, true)} aria-label="Подарено"><span className="ib"><IconCheck /></span><span className="lbl">Подарено</span></button>
-                  <button className="mini" onClick={() => setItemDialog({ item: it, file: null })} aria-label="Изменить"><span className="ib"><IconEdit /></span><span className="lbl">Изменить</span></button>
-                </>
-              ) : !r ? (
-                <button className="mini go" onClick={() => reserve(it, true)} aria-label="Я подарю"><span className="ib"><IconGift /></span><span className="lbl">Я подарю</span></button>
-              ) : r.by_me ? (
-                <>
-                  <span className="st tint c-mint">Вы дарите это</span>
-                  <button className="mini" onClick={() => reserve(it, false)} aria-label="Передумать"><span className="ib"><IconCross /></span><span className="lbl">Передумать</span></button>
-                </>
-              ) : (
-                <span className="st tint c-peach">Выбрал(а) {r.name}{r.via_link ? ', по ссылке' : ''}</span>
-              )}
-            </WishRow>
-          )
-        })}
-      </ul>
 
       {givenItems.length > 0 && (
         <details className="wl-given">
           <summary>Подарено: {givenItems.length}</summary>
-          <ul className="wl-list">
-            {givenItems.map((it, i) => (
-              <WishRow key={it.id} item={it} index={i} color={wishlist.color} taken>
-                {isOwner ? (
-                  <button className="mini" onClick={() => setGiven(it, false)} aria-label="Вернуть в список"><span className="ib"><IconCross /></span><span className="lbl">Вернуть в список</span></button>
-                ) : (
-                  <span className="st tint c-mint">Подарено</span>
-                )}
-              </WishRow>
-            ))}
-          </ul>
+          <div className="wv-grid wv-grid-given">
+            {givenItems.map((it) => renderCard(it, true))}
+          </div>
         </details>
       )}
 
       <div className="fbtns" style={{ marginTop: 28 }}>
-        {isOwner && <button className="btn ghost" onClick={() => setDialog('edit')} aria-label="Переименовать"><span className="ib"><IconEdit /></span><span className="lbl">Переименовать</span></button>}
+        {isOwner && (
+          <button className="btn ghost" onClick={() => setDialog('edit')} aria-label="Переименовать">
+            <span className="ib"><IconEdit /></span>
+            <span className="lbl">Переименовать</span>
+          </button>
+        )}
         <span className="sp" />
         {isOwner ? (
           <ConfirmButton onConfirm={removeWishlist} confirmLabel="Удалить навсегда?">Удалить вишлист</ConfirmButton>
