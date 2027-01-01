@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:kiki_mobile/api/kiki_api.dart';
 import 'package:kiki_mobile/models/models.dart';
 import 'package:kiki_mobile/screens/login_screen.dart';
@@ -39,10 +38,6 @@ Widget _wrapWithTheme(Widget child, {bool isDark = true}) {
 }
 
 void main() {
-  setUpAll(() {
-    GoogleFonts.config.allowRuntimeFetching = false;
-  });
-
   group('LedProgress', () {
     testWidgets('renders 20 discrete LED segments and accurate lit count', (tester) async {
       const widget = LedProgress(
@@ -57,9 +52,7 @@ void main() {
         child: widget,
       )));
 
-      for (int i = 0; i < 20; i++) {
-        expect(find.byKey(ValueKey<String>('led_segment_$i')), findsOneWidget);
-      }
+      expect(find.byKey(const ValueKey<String>('led_progress_strip')), findsOneWidget);
       expect(find.text('5/10 · 50%'), findsOneWidget);
       expect(find.text('Прогресс дня'), findsOneWidget);
     });

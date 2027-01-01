@@ -1,15 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Единое центрированное модальное окно KIKI (вместо нижнего BottomSheet).
+import 'kiki_mascot.dart';
+
+/// Единое центрированное модальное окно KIKI в стиле веб-версии с маскотом KIKI.
 Future<T?> showKikiModal<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   double maxWidth = 640,
+  bool showMascot = true,
 }) {
-  return showDialog<T>(
+  return showGeneralDialog<T>(
     context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Закрыть',
     barrierColor: Colors.black.withValues(alpha: 0.62),
-    builder: (ctx) {
+    transitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (ctx, _, _) {
       final media = MediaQuery.of(ctx);
       return AnimatedPadding(
         duration: const Duration(milliseconds: 140),
@@ -23,9 +29,33 @@ Future<T?> showKikiModal<T>(
             ),
             child: Material(
               type: MaterialType.transparency,
-              child: builder(ctx),
+              child: showMascot
+                  ? Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        builder(ctx),
+                        const Positioned(
+                          top: -12,
+                          right: 18,
+                          child: IgnorePointer(
+                            child: KikiMascot(size: 52),
+                          ),
+                        ),
+                      ],
+                    )
+                  : builder(ctx),
             ),
           ),
+        ),
+      );
+    },
+    transitionBuilder: (ctx, anim, _, child) {
+      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
+          child: child,
         ),
       );
     },

@@ -906,13 +906,17 @@ class _TodayScreenState extends State<TodayScreen> {
             children: wdLabels
                 .map(
                   (w) => Expanded(
-                    child: Text(
-                      w,
-                      textAlign: TextAlign.center,
-                      style: KikiTheme.monoStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: ext.ink2.withValues(alpha: 0.80),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                      child: Text(
+                        w,
+                        textAlign: TextAlign.center,
+                        style: KikiTheme.monoStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          height: 1.0,
+                          color: ext.ink2.withValues(alpha: 0.80),
+                        ),
                       ),
                     ),
                   ),
@@ -994,9 +998,11 @@ class _TodayScreenState extends State<TodayScreen> {
                               ),
                             const SizedBox(width: 10),
                             SizedBox(
-                              width: 54,
+                              width: 72,
                               child: Text(
                                 timeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: KikiTheme.monoStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -1084,10 +1090,10 @@ class _TodayScreenState extends State<TodayScreen> {
               // Бесшовные dot-matrix полосы позади дат
               for (final (start, end, col) in bands)
                 Positioned(
-                  left: start * cellW + 1,
-                  width: (end - start) * cellW - 2,
-                  top: 0,
-                  bottom: 0,
+                  left: start * cellW + 1.5,
+                  width: (end - start) * cellW - 3.0,
+                  top: 2,
+                  bottom: 2,
                   child: DotMatrixSpanBg(
                     color: col,
                     isDark: ext.isDark,
@@ -1096,6 +1102,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ),
               // Клетки чисел дня
               Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: List.generate(7, (i) {
                   final d = days[i];
                   final key = formatYmd(d);
@@ -1106,92 +1113,100 @@ class _TodayScreenState extends State<TodayScreen> {
                   final dotColor = singleDotByDay[key];
 
                   return Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => widget.appState.setTab(3),
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                        decoration: isToday
-                            ? BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
-                                color: Color.lerp(
-                                  ext.isDark ? const Color(0xFF1A1B28) : const Color(0xFFE8E6F0),
-                                  tdAcc,
-                                  ext.isDark ? 0.22 : 0.18,
-                                ),
-                                border: Border.all(color: tdAcc, width: 1.5),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: tdAcc.withValues(alpha: ext.isDark ? 0.36 : 0.26),
-                                    blurRadius: 8,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 2),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => widget.appState.setTab(3),
+                        child: Container(
+                          decoration: isToday
+                              ? BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  color: Color.lerp(
+                                    ext.isDark ? const Color(0xFF1A1B28) : const Color(0xFFE8E6F0),
+                                    tdAcc,
+                                    ext.isDark ? 0.22 : 0.18,
                                   ),
-                                ],
-                              )
-                            : null,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            if (onSpan && !isToday)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(6),
-                                  color: ext.isDark
-                                      ? const Color(0xB80B0B12)
-                                      : const Color(0xE6E8E6F0),
-                                ),
-                                child: Text(
-                                  '${d.day}',
-                                  style: KikiTheme.monoStyle(
-                                    fontSize: 12,
-                                    fontWeight: ext.isDark ? FontWeight.w500 : FontWeight.w600,
-                                    color: isOut
-                                        ? ext.ink2.withValues(alpha: 0.42)
-                                        : ext.ink,
-                                  ),
-                                ),
-                              )
-                            else
-                              Text(
-                                '${d.day}',
-                                style: KikiTheme.monoStyle(
-                                  fontSize: 12,
-                                  fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-                                  color: isToday
-                                      ? (ext.isDark ? ext.kh : tdAcc)
-                                      : isOut
-                                          ? ext.ink2.withValues(alpha: 0.42)
-                                          : isWe
-                                              ? ext.ink2
-                                              : ext.ink,
-                                ),
+                                  border: Border.all(color: tdAcc, width: 1.5),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: tdAcc.withValues(alpha: ext.isDark ? 0.36 : 0.26),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                )
+                              : null,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(bottom: dotColor != null ? 3.0 : 0),
+                                child: (onSpan && !isToday)
+                                    ? Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2.5),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(6),
+                                          color: ext.isDark
+                                              ? const Color(0xB80B0B12)
+                                              : const Color(0xE6E8E6F0),
+                                        ),
+                                        child: Text(
+                                          '${d.day}',
+                                          textAlign: TextAlign.center,
+                                          style: KikiTheme.monoStyle(
+                                            fontSize: 12,
+                                            height: 1.0,
+                                            fontWeight: ext.isDark ? FontWeight.w500 : FontWeight.w600,
+                                            color: isOut
+                                                ? ext.ink2.withValues(alpha: 0.42)
+                                                : ext.ink,
+                                          ),
+                                        ),
+                                      )
+                                    : Text(
+                                        '${d.day}',
+                                        textAlign: TextAlign.center,
+                                        style: KikiTheme.monoStyle(
+                                          fontSize: 12,
+                                          height: 1.0,
+                                          fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                                          color: isToday
+                                              ? (ext.isDark ? ext.kh : tdAcc)
+                                              : isOut
+                                                  ? ext.ink2.withValues(alpha: 0.42)
+                                                  : isWe
+                                                      ? ext.ink2
+                                                      : ext.ink,
+                                        ),
+                                      ),
                               ),
-                            if (isToday)
-                              Positioned(
-                                top: 1,
-                                right: 2.5,
-                                child: Text(
-                                  '✦',
-                                  style: TextStyle(
-                                    fontSize: 7.5,
-                                    height: 1,
-                                    color: ext.isDark ? ext.palette.c1 : tdAcc,
+                              if (isToday)
+                                Positioned(
+                                  top: 2,
+                                  right: 3.5,
+                                  child: Text(
+                                    '✦',
+                                    style: TextStyle(
+                                      fontSize: 7.5,
+                                      height: 1.0,
+                                      color: ext.isDark ? ext.palette.c1 : tdAcc,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            if (dotColor != null)
-                              Positioned(
-                                bottom: 2.5,
-                                child: Container(
-                                  width: 4,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isToday ? tdAcc : dotColor,
+                              if (dotColor != null)
+                                Positioned(
+                                  bottom: 2.5,
+                                  child: Container(
+                                    width: 3.8,
+                                    height: 3.8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isToday ? tdAcc : dotColor,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

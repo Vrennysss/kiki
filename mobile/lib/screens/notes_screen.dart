@@ -426,9 +426,11 @@ class _NotesScreenState extends State<NotesScreen> {
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 840;
           final pad = isWide ? 24.0 : 16.0;
-          final cols = constraints.maxWidth >= 1040
-              ? 3
-              : (constraints.maxWidth >= 560 ? 2 : 1);
+          final cols = constraints.maxWidth >= 1320
+              ? 4
+              : (constraints.maxWidth >= 920
+                  ? 3
+                  : (constraints.maxWidth >= 560 ? 2 : 1));
 
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -579,128 +581,162 @@ class _NotesScreenState extends State<NotesScreen> {
                   ),
                 )
               else
-                // Ровная сетка карточек единой высоты (`.papers`)
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: items.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: cols,
-                    mainAxisSpacing: 14,
-                    crossAxisSpacing: 14,
-                    mainAxisExtent: cols == 1 ? 168 : 196,
-                  ),
-                  itemBuilder: (context, idx) {
-                    final n = items[idx];
-                    final col = spaceAccentByName(n.color, ext.isDark);
-                    final snippet = _stripHtml(n.body);
-                    final preset = n.coverPreset.isNotEmpty
-                        ? n.coverPreset
-                        : kNoteCoverKeys[n.id % kNoteCoverKeys.length];
-
-                    return DotCard(
-                      accentColor: col,
-                      coverPreset: preset,
-                      borderRadius: 15,
-                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-                      onTap: () => _openNoteViewer(n),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            n.title.isEmpty ? 'Без названия' : n.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: KikiTheme.tekturStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w600,
-                              color: ext.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Expanded(
-                            child: snippet.isEmpty
-                                ? const SizedBox.shrink()
-                                : Text(
-                                    snippet,
-                                    maxLines: 4,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: KikiTheme.monoStyle(
-                                      fontSize: 12.5,
-                                      color: ext.ink2,
-                                      height: 1.46,
-                                    ),
-                                  ),
-                          ),
-                          if (n.tags.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 5,
-                              runSpacing: 4,
-                              children: n.tags.take(3).map((t) {
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    color: ext.isDark
-                                        ? const Color(0xC712131D)
-                                        : const Color(0xCBE8E6F0),
-                                    border: Border.all(
-                                      color: col.withValues(alpha: ext.isDark ? 0.28 : 0.24),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '#$t',
-                                    style: KikiTheme.monoStyle(fontSize: 10.5, color: ext.ink2),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ],
-                          const SizedBox(height: 10),
-                          // Футер `.pfoot` с разделителем и датой
-                          Container(
-                            padding: const EdgeInsets.only(top: 8),
-                            decoration: BoxDecoration(
-                              border: Border(
-                                top: BorderSide(
-                                  color: ext.isDark
-                                      ? Colors.white.withValues(alpha: 0.09)
-                                      : const Color(0x24201C34),
-                                ),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  _fmtNoteDate(n.updatedAt),
-                                  style: KikiTheme.displayStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: ext.ink2,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: col,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
+                _buildMasonryNotes(ext, items, cols),
               const SizedBox(height: 24),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildMasonryNotes(KikiThemeExt ext, List<NoteItem> items, int cols) {
+    final buckets = List.generate(cols, (_) => <NoteItem>[]);
+    final heights = List<double>.filled(cols, 0);
+
+    for (final n in items) {
+      int bestCol = 0;
+      for (int c = 1; c < cols; c++) {
+        if (heights[c] < heights[bestCol]) bestCol = c;
+      }
+      buckets[bestCol].add(n);
+      final snippetLen = _stripHtml(n.body).length;
+      final estLines = (snippetLen / 34.0).clamp(0.0, 9.0);
+      heights[bestCol] += 92.0 + estLines * 18.0 + (n.tags.isNotEmpty ? 28.0 : 0.0);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(cols, (c) {
+        return Expanded(
+          child: Padding(
+            padding: EdgeInsets.only(right: c == cols - 1 ? 0 : 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: buckets[c].map((n) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _buildNoteCard(ext, n),
+                );
+              }).toList(),
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildNoteCard(KikiThemeExt ext, NoteItem n) {
+    final col = spaceAccentByName(n.color, ext.isDark);
+    final snippet = _stripHtml(n.body);
+    final preset = n.coverPreset.isNotEmpty
+        ? n.coverPreset
+        : kNoteCoverKeys[n.id % kNoteCoverKeys.length];
+
+    return DotCard(
+      accentColor: col,
+      coverPreset: preset,
+      borderRadius: 15,
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+      onTap: () => _openNoteViewer(n),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (n.title.isNotEmpty) ...[
+            Text(
+              n.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: KikiTheme.tekturStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+                color: ext.ink,
+              ),
+            ),
+            if (snippet.isNotEmpty) const SizedBox(height: 6),
+          ],
+          if (snippet.isNotEmpty)
+            Text(
+              snippet,
+              maxLines: 9,
+              overflow: TextOverflow.ellipsis,
+              style: KikiTheme.monoStyle(
+                fontSize: 12.5,
+                color: ext.ink2,
+                height: 1.46,
+              ),
+            )
+          else if (n.title.isEmpty)
+            Text(
+              'Без названия',
+              style: KikiTheme.tekturStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+                color: ext.ink2,
+              ),
+            ),
+          if (n.tags.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 5,
+              runSpacing: 4,
+              children: n.tags.take(4).map((t) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    color: ext.isDark
+                        ? const Color(0xC712131D)
+                        : const Color(0xCBE8E6F0),
+                    border: Border.all(
+                      color: col.withValues(alpha: ext.isDark ? 0.28 : 0.24),
+                    ),
+                  ),
+                  child: Text(
+                    '#$t',
+                    style: KikiTheme.monoStyle(fontSize: 10.5, color: ext.ink2),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+          const SizedBox(height: 12),
+          // Футер `.pfoot` с разделителем и датой
+          Container(
+            padding: const EdgeInsets.only(top: 8),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: ext.isDark
+                      ? Colors.white.withValues(alpha: 0.09)
+                      : const Color(0x24201C34),
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  _fmtNoteDate(n.updatedAt),
+                  style: KikiTheme.monoStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: ext.ink2,
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: col,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

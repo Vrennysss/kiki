@@ -65,6 +65,9 @@ class KikiUserAvatar extends StatelessWidget {
               fit: BoxFit.cover,
               width: innerSize,
               height: innerSize,
+              cacheWidth: (innerSize * MediaQuery.devicePixelRatioOf(context))
+                  .round()
+                  .clamp(32, 256),
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => fallback,
             )

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../state/app_state.dart';
@@ -15,13 +17,16 @@ import '../widgets/user_avatar.dart';
 import 'vault_screen.dart';
 import 'wishlists_screen.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   final AppState appState;
 
   const AppShell({
     super.key,
     required this.appState,
   });
+
+  @override
+  State<AppShell> createState() => _AppShellState();
 
   static const _titles = [
     'Сегодня',
@@ -42,6 +47,35 @@ class AppShell extends StatelessWidget {
     (4, Icons.card_giftcard_outlined, Icons.card_giftcard_rounded, 'Вишлисты', 'Вишлист'),
     (5, Icons.shield_outlined, Icons.shield_rounded, 'Хранилище', 'Сейф'),
   ];
+
+}
+
+class _AppShellState extends State<AppShell> {
+  final Map<int, Widget> _builtPages = {};
+
+  AppState get appState => widget.appState;
+
+  Widget _pageFor(int index) {
+    return _builtPages.putIfAbsent(index, () {
+      switch (index) {
+        case 0:
+          return TodayScreen(appState: appState);
+        case 1:
+          return ListsScreen(appState: appState);
+        case 2:
+          return NotesScreen(appState: appState);
+        case 3:
+          return CalendarScreen(appState: appState);
+        case 4:
+          return WishlistsScreen(appState: appState);
+        case 5:
+          return VaultScreen(appState: appState);
+        case 6:
+        default:
+          return SettingsScreen(appState: appState);
+      }
+    });
+  }
 
   void _openMoreSheet(BuildContext context) {
     final ext = KikiThemeExt.of(context);
@@ -135,17 +169,12 @@ class AppShell extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final ext = KikiThemeExt.of(context);
-        final tabIndex = appState.activeTab.clamp(0, _titles.length - 1);
-
-        final pages = [
-          TodayScreen(appState: appState),
-          ListsScreen(appState: appState),
-          NotesScreen(appState: appState),
-          CalendarScreen(appState: appState),
-          WishlistsScreen(appState: appState),
-          VaultScreen(appState: appState),
-          SettingsScreen(appState: appState),
-        ];
+        final tabIndex = appState.activeTab.clamp(0, AppShell._titles.length - 1);
+        _pageFor(tabIndex);
+        final pages = List<Widget>.generate(
+          AppShell._titles.length,
+          (i) => _builtPages[i] ?? const SizedBox.shrink(),
+        );
 
         return DotMatrixBg(
           child: LayoutBuilder(
@@ -193,7 +222,7 @@ class AppShell extends StatelessWidget {
                       const KikiMascot(size: 38),
                       const SizedBox(width: 10),
                       Text(
-                        _titles[tabIndex],
+                        AppShell._titles[tabIndex],
                         style: KikiTheme.displayStyle(
                           fontSize: 21,
                           color: ext.ink,
@@ -639,16 +668,19 @@ class _SlantedNavSlot extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 20, color: iconColor),
-                    const SizedBox(height: 2),
-                    Text(
-                      shortLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: KikiTheme.monoStyle(
-                        fontSize: 9.5,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: iconColor,
+                    Icon(icon, size: 19, color: iconColor),
+                    const SizedBox(height: 3),
+                    Transform.rotate(
+                      angle: -math.atan2(slant, _KikiSideRail._railW),
+                      child: Text(
+                        shortLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KikiTheme.monoStyle(
+                          fontSize: 9.5,
+                          fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                          color: iconColor,
+                        ),
                       ),
                     ),
                   ],

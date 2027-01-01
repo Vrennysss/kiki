@@ -690,6 +690,7 @@ class _WishlistsScreenState extends State<WishlistsScreen> {
                                     ),
                                     if (hasImg)
                                       Image.network(
+                                  cacheWidth: 480,
                                         gift.image!,
                                         fit: BoxFit.cover,
                                         errorBuilder: (_, _, _) => Center(

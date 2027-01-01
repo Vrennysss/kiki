@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../theme/kiki_theme.dart';
 import '../widgets/dot_card.dart';
 import '../widgets/kiki_controls.dart';
+import '../widgets/kiki_mascot.dart';
 import '../widgets/kiki_modal.dart';
 
 enum _CalView { day, week, month, year }
@@ -59,6 +60,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
   List<DeadlineTask> _deadlineTasks = const [];
   List<DeadlineList> _deadlineLists = const [];
   Map<String, Map<String, dynamic>> _yearSummary = const {};
+  CalEvent? _previewEvent;
+  DeadlineTask? _previewTask;
 
   @override
   void initState() {
@@ -152,6 +155,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   void _shift(int delta) {
     setState(() {
+      _previewEvent = null;
+      _previewTask = null;
       switch (_view) {
         case _CalView.day:
           _anchor = _anchor.add(Duration(days: delta));
@@ -167,13 +172,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _goToday() {
-    setState(() => _anchor = _dateOnly(DateTime.now()));
+    setState(() {
+      _previewEvent = null;
+      _previewTask = null;
+      _anchor = _dateOnly(DateTime.now());
+    });
     _load();
   }
 
   void _switchView(_CalView next) {
     if (_view == next) return;
-    setState(() => _view = next);
+    setState(() {
+      _previewEvent = null;
+      _previewTask = null;
+      _view = next;
+    });
     _load();
   }
 
@@ -218,6 +231,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
     );
     if (changed == true) {
       await _load(silent: true);
+    }
+  }
+
+  void _handleEventTap(CalEvent ev) {
+    if (_previewEvent?.id == ev.id) {
+      setState(() {
+        _previewEvent = null;
+        _previewTask = null;
+      });
+      _openEventEditor(event: ev);
+    } else {
+      setState(() {
+        _previewEvent = ev;
+        _previewTask = null;
+      });
+    }
+  }
+
+  void _handleTaskTap(DeadlineTask t) {
+    if (_previewTask?.id == t.id && _previewTask?.date == t.date) {
+      setState(() {
+        _previewTask = null;
+        _previewEvent = null;
+      });
+      widget.appState.openList(t.listId);
+    } else {
+      setState(() {
+        _previewTask = t;
+        _previewEvent = null;
+      });
     }
   }
 
@@ -750,14 +793,45 @@ class _CalendarScreenState extends State<CalendarScreen> {
               content = _buildYearView(ext, accent, constraints.maxWidth);
           }
 
-          return ListView(
+          final hasPreview = _previewEvent != null || _previewTask != null;
+          final list = ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.all(pad),
+            padding: EdgeInsets.fromLTRB(pad, pad, pad, hasPreview ? 170 : 24),
             children: [
               header,
               const SizedBox(height: 16),
               content,
               const SizedBox(height: 24),
+            ],
+          );
+
+          if (!hasPreview) return list;
+
+          final popoverWidget = _previewEvent != null
+              ? _buildEventPreviewPopover(ext, _previewEvent!, calById[_previewEvent!.calendarId])
+              : _buildTaskPreviewPopover(ext, _previewTask!);
+
+          return Stack(
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () => setState(() {
+                  _previewEvent = null;
+                  _previewTask = null;
+                }),
+                child: list,
+              ),
+              Positioned(
+                left: pad,
+                right: pad,
+                bottom: 16,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 470),
+                    child: popoverWidget,
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -780,6 +854,366 @@ class _CalendarScreenState extends State<CalendarScreen> {
   /// Полноэкранная сетка месяца 1-в-1 с `calendar.css`:
   /// бесшовная dot-matrix заливка многодневных событий/отпусков, аккуратные пилюли с левым 3px кантом,
   /// звёздный маркер сегодняшнего дня (`1✦`) и круглый розовый подарок ДР (золотой для юбилея).
+  Widget _buildEventPreviewPopover(
+    KikiThemeExt ext,
+    CalEvent ev,
+    KikiCalendar? cal,
+  ) {
+    final calColor = spaceAccentByName(cal?.color ?? 'sky', ext.isDark);
+    final isMulti = _isMultiDay(ev);
+    final s = ev.startsAt;
+    final e = ev.endsAt;
+    final String dateLine;
+    if (isMulti) {
+      dateLine = s.month == e.month
+          ? '${s.day}–${e.day} ${_kMonthsGen[s.month - 1]} ${s.year}'
+          : '${s.day} ${_kMonthsGen[s.month - 1]} – ${e.day} ${_kMonthsGen[e.month - 1]}';
+    } else if (ev.allDay) {
+      dateLine = '${s.day} ${_kMonthsGen[s.month - 1]} · весь день';
+    } else {
+      dateLine = '${s.day} ${_kMonthsGen[s.month - 1]} · ${_hm(s)}–${_hm(e)}';
+    }
+
+    final calIdx = _calendars.indexWhere((c) => c.id == ev.calendarId);
+    final marker = _kMarkers[(calIdx >= 0 ? calIdx : 0) % _kMarkers.length];
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: () {
+          setState(() => _previewEvent = null);
+          _openEventEditor(event: ev);
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            color: ext.isDark ? const Color(0xF5141522) : const Color(0xFAEEEBF5),
+            border: Border.all(
+              color: calColor.withValues(alpha: ext.isDark ? 0.55 : 0.45),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: ext.isDark ? 0.62 : 0.22),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 4, color: calColor),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (cal != null)
+                                      Row(
+                                        children: [
+                                          Text(
+                                            marker,
+                                            style: TextStyle(fontSize: 10, color: calColor, height: 1),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              cal.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: KikiTheme.monoStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                                color: calColor,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      ev.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: KikiTheme.tekturStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: ext.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const IgnorePointer(child: KikiMascot(size: 40)),
+                              const SizedBox(width: 2),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                tooltip: 'Закрыть',
+                                onPressed: () => setState(() => _previewEvent = null),
+                                icon: Icon(Icons.close_rounded, size: 17, color: ext.ink2),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(Icons.schedule_rounded, size: 13.5, color: ext.ink2),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  dateLine,
+                                  style: KikiTheme.monoStyle(fontSize: 12, color: ext.ink),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (ev.location.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(Icons.place_outlined, size: 13.5, color: ext.ink2),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    ev.location,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: KikiTheme.monoStyle(fontSize: 12, color: ext.ink2),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (ev.note.trim().isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              ev.note.trim(),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: KikiTheme.monoStyle(
+                                fontSize: 12,
+                                color: ext.ink2,
+                                height: 1.38,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Повторный клик — редактировать',
+                                  style: KikiTheme.monoStyle(
+                                    fontSize: 10.5,
+                                    color: ext.ink2.withValues(alpha: 0.78),
+                                  ),
+                                ),
+                              ),
+                              KikiMatteButton(
+                                height: 30,
+                                borderRadius: 9,
+                                accentColor: calColor,
+                                label: 'Изменить',
+                                onPressed: () {
+                                  setState(() => _previewEvent = null);
+                                  _openEventEditor(event: ev);
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTaskPreviewPopover(
+    KikiThemeExt ext,
+    DeadlineTask task,
+  ) {
+    final taskColor = spaceAccentByName(task.color, ext.isDark);
+    final dt = DateTime.tryParse(task.date);
+    final dateText = dt != null
+        ? '${dt.day} ${_kMonthsGen[dt.month - 1]} ${dt.year}'
+        : task.date;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: () {
+          setState(() => _previewTask = null);
+          widget.appState.openList(task.listId);
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            color: ext.isDark ? const Color(0xF5141522) : const Color(0xFAEEEBF5),
+            border: Border.all(
+              color: taskColor.withValues(alpha: ext.isDark ? 0.55 : 0.45),
+              width: 1.2,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: ext.isDark ? 0.62 : 0.22),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 4, color: taskColor),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          task.repeat ? Icons.repeat_rounded : Icons.checklist_rounded,
+                                          size: 12,
+                                          color: taskColor,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Expanded(
+                                          child: Text(
+                                            task.repeat ? 'Регулярное дело' : 'Дело из списка',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: KikiTheme.monoStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: taskColor,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      task.title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: KikiTheme.tekturStyle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: ext.ink,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const IgnorePointer(child: KikiMascot(size: 40)),
+                              const SizedBox(width: 2),
+                              IconButton(
+                                visualDensity: VisualDensity.compact,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                tooltip: 'Закрыть',
+                                onPressed: () => setState(() => _previewTask = null),
+                                icon: Icon(Icons.close_rounded, size: 17, color: ext.ink2),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(Icons.calendar_today_outlined, size: 13, color: ext.ink2),
+                              const SizedBox(width: 6),
+                              Text(
+                                '$dateText · ${task.done ? 'Выполнено' : 'Активно'}',
+                                style: KikiTheme.monoStyle(fontSize: 12, color: ext.ink),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Повторный клик — открыть список',
+                                  style: KikiTheme.monoStyle(
+                                    fontSize: 10.5,
+                                    color: ext.ink2.withValues(alpha: 0.78),
+                                  ),
+                                ),
+                              ),
+                              KikiMatteButton(
+                                height: 30,
+                                borderRadius: 9,
+                                ghost: true,
+                                label: task.done ? 'Вернуть' : 'Выполнить',
+                                onPressed: () {
+                                  setState(() => _previewTask = null);
+                                  _toggleDeadlineTask(task);
+                                },
+                              ),
+                              const SizedBox(width: 6),
+                              KikiMatteButton(
+                                height: 30,
+                                borderRadius: 9,
+                                accentColor: taskColor,
+                                label: 'Список',
+                                onPressed: () {
+                                  setState(() => _previewTask = null);
+                                  widget.appState.openList(task.listId);
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildFullMonthGrid(
     KikiThemeExt ext,
     Color accent,
@@ -872,7 +1306,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         col: col,
                         text: ev.title,
                         isSpanLabel: true,
-                        onTap: () => _openEventEditor(event: ev),
+                        onTap: () => _handleEventTap(ev),
                       ));
                     }
                   }
@@ -898,7 +1332,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ext,
                         col: col,
                         text: lbl,
-                        onTap: () => _openEventEditor(event: ev),
+                        onTap: () => _handleEventTap(ev),
                       ));
                     }
                   }
@@ -912,7 +1346,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         text: t.title,
                         outlined: true,
                         done: t.done,
-                        onTap: () => _toggleDeadlineTask(t),
+                        onTap: () => _handleTaskTap(t),
                       ));
                     }
                   }
@@ -1268,7 +1702,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               col: spaceAccentByName(calById[ev.calendarId]?.color ?? 'sky', ext.isDark),
                               text: ev.title,
                               isSpanLabel: true,
-                              onTap: () => _openEventEditor(event: ev),
+                              onTap: () => _handleEventTap(ev),
                             ),
                           for (final t in _deadlineTasks.where((t) => t.date == _ymd(d)))
                             _monthPill(
@@ -1277,7 +1711,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               text: t.title,
                               outlined: true,
                               done: t.done,
-                              onTap: () => _toggleDeadlineTask(t),
+                              onTap: () => _handleTaskTap(t),
                             ),
                         ],
                       ),
@@ -1351,7 +1785,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 right: 3,
                                 height: height,
                                 child: GestureDetector(
-                                  onTap: () => _openEventEditor(event: ev),
+                                  onTap: () => _handleEventTap(ev),
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                                     decoration: BoxDecoration(

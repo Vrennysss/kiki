@@ -2,8 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/kiki_theme.dart';
 
-/// Пиксельный сегментный LED-прогресс (симметричная диодная матрица внутри каждого сегмента),
-/// соответствующий `.dm-prog-dots` / `.list-led` / `.vs-led` / `.wv-led` из веб-версии KIKI.
+/// Пиксельный сегментный LED-прогресс (один `CustomPaint` в `RepaintBoundary` на всю шкалу).
 class LedProgress extends StatelessWidget {
   final int completed;
   final int total;
@@ -47,75 +46,27 @@ class LedProgress extends StatelessWidget {
             : accentColor!)
         : (ext.isDark ? effectivePalette.kh : effectivePalette.c2l);
 
-    final children = <Widget>[];
-    for (int index = 0; index < segments; index++) {
-      if (index > 0) {
-        children.add(const SizedBox(width: 3));
-      }
-      final isLit = index < lit;
-      final segBorder = isLit
-          ? ledBase.withValues(alpha: ext.isDark ? 0.65 : 0.78)
-          : (ext.isDark
-              ? Colors.white.withValues(alpha: 0.08)
-              : const Color(0x30201C34));
-      final segBg = isLit
-          ? Color.lerp(
-              ext.isDark ? const Color(0xFF09080F) : const Color(0xFFE8E6F0),
-              ledBase,
-              0.28,
-            )!
-          : (ext.isDark
-              ? Colors.white.withValues(alpha: 0.03)
-              : const Color(0xFFD5D2E2));
-
-      children.add(
-        Expanded(
-          child: AnimatedContainer(
-            key: ValueKey<String>('led_segment_$index'),
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            height: height,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(3),
-              color: segBg,
-              border: Border.all(color: segBorder, width: 1),
-              boxShadow: isLit
-                  ? [
-                      BoxShadow(
-                        color: ledBase.withValues(
-                          alpha: ext.isDark ? 0.52 : 0.34,
-                        ),
-                        blurRadius: ext.isDark ? 7 : 5,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(2),
-              child: CustomPaint(
-                painter: _LedMatrixPainter(
-                  isLit: isLit,
-                  isDark: ext.isDark,
-                  dotColor: isLit
-                      ? ledHi
-                      : (ext.isDark
-                          ? Colors.white.withValues(alpha: 0.15)
-                          : const Color(0x42201C34)),
-                  haloColor: isLit ? ledBase.withValues(alpha: 0.50) : null,
-                ),
-              ),
-            ),
+    final segmentsStrip = RepaintBoundary(
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: CustomPaint(
+          key: const ValueKey<String>('led_progress_strip'),
+          painter: _LedStripPainter(
+            segments: segments,
+            lit: lit,
+            isDark: ext.isDark,
+            ledBase: ledBase,
+            ledHi: ledHi,
           ),
         ),
-      );
-    }
-
-    final segmentsRow = Row(children: children);
+      ),
+    );
 
     if (inlinePercent) {
       return Row(
         children: [
-          Expanded(child: segmentsRow),
+          Expanded(child: segmentsStrip),
           const SizedBox(width: 10),
           SizedBox(
             width: 36,
@@ -166,70 +117,127 @@ class LedProgress extends StatelessWidget {
               ],
             ),
           ),
-        segmentsRow,
+        segmentsStrip,
       ],
     );
   }
 }
 
-class _LedMatrixPainter extends CustomPainter {
-  final bool isLit;
+class _LedStripPainter extends CustomPainter {
+  final int segments;
+  final int lit;
   final bool isDark;
-  final Color dotColor;
-  final Color? haloColor;
+  final Color ledBase;
+  final Color ledHi;
 
-  const _LedMatrixPainter({
-    required this.isLit,
+  const _LedStripPainter({
+    required this.segments,
+    required this.lit,
     required this.isDark,
-    required this.dotColor,
-    this.haloColor,
+    required this.ledBase,
+    required this.ledHi,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (size.width <= 0 || size.height <= 0) return;
+    if (segments <= 0 || size.width <= 0 || size.height <= 0) return;
 
-    final paint = Paint()..color = dotColor;
-    final haloPaint = haloColor != null ? (Paint()..color = haloColor!) : null;
+    const gap = 3.0;
+    final totalGaps = (segments - 1) * gap;
+    final segW = (size.width - totalGaps) / segments;
+    if (segW <= 1.0) return;
+    final segH = size.height;
 
+    final litBgPaint = Paint()
+      ..color = Color.lerp(
+        isDark ? const Color(0xFF09080F) : const Color(0xFFE8E6F0),
+        ledBase,
+        0.28,
+      )!;
+    final offBgPaint = Paint()
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.03)
+          : const Color(0xFFD5D2E2);
+
+    final litBorderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = ledBase.withValues(alpha: isDark ? 0.65 : 0.78);
+    final offBorderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.08)
+          : const Color(0x30201C34);
+
+    final litGlowPaint = Paint()
+      ..color = ledBase.withValues(alpha: isDark ? 0.24 : 0.16);
+    final litDotPaint = Paint()..color = ledHi;
+    final litHaloPaint = Paint()..color = ledBase.withValues(alpha: 0.50);
+    final offDotPaint = Paint()
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.15)
+          : const Color(0x42201C34);
+
+    // Симметричная матрица диодов внутри сегмента (с учётом 1px рамки)
+    final innerW = segW - 2.0;
+    final innerH = segH - 2.0;
     const step = 3.2;
     const minEdgePad = 1.4;
-    final availW = size.width - minEdgePad * 2;
-    final availH = size.height - minEdgePad * 2;
-    if (availW < 0 || availH < 0) {
-      // Очень узкая ячейка: ставим одну диодную точку строго по центру.
-      final center = Offset(size.width * 0.5, size.height * 0.5);
-      if (haloPaint != null) {
-        canvas.drawCircle(center, 1.35, haloPaint);
+    final availW = innerW - minEdgePad * 2;
+    final availH = innerH - minEdgePad * 2;
+    final bool singleCenterDot = availW < 0 || availH < 0;
+    final cols = singleCenterDot ? 1 : (availW / step).floor() + 1;
+    final rows = singleCenterDot ? 1 : (availH / step).floor() + 1;
+    final startLocalX = singleCenterDot
+        ? segW * 0.5
+        : 1.0 + (innerW - (cols - 1) * step) * 0.5;
+    final startLocalY = singleCenterDot
+        ? segH * 0.5
+        : 1.0 + (innerH - (rows - 1) * step) * 0.5;
+
+    for (int i = 0; i < segments; i++) {
+      final isLit = i < lit;
+      final left = i * (segW + gap);
+      final rect = Rect.fromLTWH(left, 0, segW, segH);
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(3));
+
+      if (isLit) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect.inflate(1.5), const Radius.circular(4.5)),
+          litGlowPaint,
+        );
       }
-      canvas.drawCircle(center, isLit ? 0.9 : 0.75, paint);
-      return;
-    }
+      canvas.drawRRect(rrect, isLit ? litBgPaint : offBgPaint);
 
-    final cols = (availW / step).floor() + 1;
-    final rows = (availH / step).floor() + 1;
-    final gridW = (cols - 1) * step;
-    final gridH = (rows - 1) * step;
-    final startX = (size.width - gridW) * 0.5;
-    final startY = (size.height - gridH) * 0.5;
-    final dotR = isLit ? 0.95 : 0.80;
+      final dotPaint = isLit ? litDotPaint : offDotPaint;
+      final dotR = singleCenterDot
+          ? (isLit ? 0.9 : 0.75)
+          : (isLit ? 0.95 : 0.80);
 
-    for (int r = 0; r < rows; r++) {
-      final y = startY + r * step;
-      for (int c = 0; c < cols; c++) {
-        final x = startX + c * step;
-        if (haloPaint != null) {
-          canvas.drawCircle(Offset(x, y), 1.4, haloPaint);
+      for (int r = 0; r < rows; r++) {
+        final y = startLocalY + r * step;
+        for (int c = 0; c < cols; c++) {
+          final x = left + startLocalX + c * step;
+          if (isLit) {
+            canvas.drawCircle(Offset(x, y), singleCenterDot ? 1.35 : 1.4, litHaloPaint);
+          }
+          canvas.drawCircle(Offset(x, y), dotR, dotPaint);
         }
-        canvas.drawCircle(Offset(x, y), dotR, paint);
       }
+
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect.deflate(0.5), const Radius.circular(2.5)),
+        isLit ? litBorderPaint : offBorderPaint,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _LedMatrixPainter old) =>
-      old.isLit != isLit ||
+  bool shouldRepaint(covariant _LedStripPainter old) =>
+      old.segments != segments ||
+      old.lit != lit ||
       old.isDark != isDark ||
-      old.dotColor != dotColor ||
-      old.haloColor != haloColor;
+      old.ledBase != ledBase ||
+      old.ledHi != ledHi;
 }
