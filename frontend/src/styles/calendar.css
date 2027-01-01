@@ -591,3 +591,108 @@
 .ci-tip.done .ci-tip-title { text-decoration: line-through; opacity: 0.72; }
 .ci-tip-meta { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .ci-tip { animation: none; } }
+
+/* Шапка календаря: спокойные матовые кнопки в стиле «Спокойного космоса» и «Мягких сумерек» */
+.cal-page .cal-head .acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cal-page .cal-head .weekbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid rgba(32, 28, 52, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 8px rgba(26, 22, 46, 0.06);
+}
+:root[data-theme='dark'] .cal-page .cal-head .weekbar {
+  background: #12131d;
+  border-color: rgba(226, 222, 248, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.cal-page .cal-head .weekbar .mini {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+.cal-page .cal-head .weekbar .mini .ib { display: none; }
+@media (hover: hover) {
+  .cal-page .cal-head .weekbar .mini:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    box-shadow: none;
+  }
+}
+.cal-page .cal-quiet {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: transparent;
+}
+@media (hover: hover) {
+  .cal-page .cal-quiet:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    border-color: var(--line);
+  }
+}
+.cal-page .cal-head .btn.add-ev {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--bg-k1l, var(--lilac)) 18%, var(--surface));
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--bg-k1l, var(--lilac)) 45%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 3px 10px rgba(26, 22, 46, 0.08);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.cal-page .cal-head .btn.add-ev svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+@media (hover: hover) {
+  .cal-page .cal-head .btn.add-ev:hover {
+    background: color-mix(in srgb, var(--bg-k1l, var(--lilac)) 26%, var(--surface));
+    border-color: color-mix(in srgb, var(--bg-k1l, var(--lilac)) 62%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 14px rgba(26, 22, 46, 0.12);
+  }
+}
+:root[data-theme='dark'] .cal-page .cal-head .btn.add-ev {
+  background: color-mix(in srgb, var(--bg-o1, var(--lilac)) 18%, #12131d);
+  color: #f4f1ff;
+  border-color: color-mix(in srgb, var(--bg-o1, var(--lilac)) 44%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 14px -4px color-mix(in srgb, var(--bg-o1, var(--lilac)) 35%, transparent);
+}
+@media (hover: hover) {
+  :root[data-theme='dark'] .cal-page .cal-head .btn.add-ev:hover {
+    background: color-mix(in srgb, var(--bg-o1, var(--lilac)) 26%, #12131d);
+    border-color: color-mix(in srgb, var(--bg-o1, var(--lilac)) 62%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 0 18px -4px color-mix(in srgb, var(--bg-o1, var(--lilac)) 45%, transparent);
+  }
+}

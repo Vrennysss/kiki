@@ -261,6 +261,7 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
   const suggestions = knownTags.filter((t) => !tags.includes(t) && (draft === '' || t.includes(cleanTag(draft)))).slice(0, 8)
   const isView = Boolean(current) && !isEditing
   const viewCover = isView && current?.cover_preset && COVERS[current.cover_preset] ? current.cover_preset : ''
+  const editCover = !isView && coverPreset && COVERS[coverPreset] ? coverPreset : ''
   const label = !current
     ? 'Новая заметка'
     : inTrash
@@ -270,7 +271,7 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
         : 'Заметка (только чтение)'
 
   return (
-    <Dialog open={open} onClose={onClose} title={label} className={isView ? `note-paper-dlg tint c-${color}${viewCover ? ' has-cvr-bg' : ''}` : 'note-edit-dlg'}>
+    <Dialog open={open} onClose={onClose} title={label} className={isView ? `note-paper-dlg tint c-${color}${viewCover ? ' has-cvr-bg' : ''}` : `note-edit-dlg c-${color}${editCover ? ' has-cvr-bg' : ''}`}>
       <form onSubmit={submit} className="note-form">
         {isView ? (
           <>
@@ -386,6 +387,11 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
           </>
         ) : (
           <>
+            {editCover && (
+              <div className="note-cvr-bg" aria-hidden="true">
+                <img src={presetUri(editCover)} alt="" />
+              </div>
+            )}
             <h2>{label}</h2>
             <label className="fld">
               Заголовок

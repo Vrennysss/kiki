@@ -180,11 +180,12 @@
 .wv-grid {
   margin-top: 16px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
+  align-items: stretch;
 }
-@media (max-width: 1020px) {
-  .wv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1800px) {
+  .wv-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
 }
 @media (max-width: 640px) {
   .wv-grid { grid-template-columns: minmax(0, 1fr); }

@@ -69,13 +69,118 @@ body { overflow-x: clip; }
 .fld input, .fld select, .note-body, .rt-edit, .tagbox, .seg { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
 :root:not([data-theme='dark']) .fld input, :root:not([data-theme='dark']) .fld select, :root:not([data-theme='dark']) .note-body, :root:not([data-theme='dark']) .rt-edit, :root:not([data-theme='dark']) .tagbox, :root:not([data-theme='dark']) .seg { background: var(--surface-2); box-shadow: inset 0 0 0 1px rgba(32, 28, 52, 0.14); }
 .fld input, .fld select { border-radius: 16px; }
-.seg { border-radius: 18px; }
-.seg button { border-radius: 14px; }
-.seg button.on { background: var(--glass-strong); box-shadow: 0 2px 8px -2px rgba(40, 20, 90, 0.25), inset 0 0 0 1px var(--glass-edge); }
-.btn { border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55); }
-.btn.ghost { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
-:root:not([data-theme='dark']) .btn.ghost { background: var(--surface-2); box-shadow: inset 0 0 0 1px rgba(32, 28, 52, 0.16); }
-.mini { border-radius: 14px; }
+.seg { border-radius: 12px; padding: 3px; border: 1px solid var(--line); }
+.seg button { border-radius: 9px; }
+.seg button.on { background: var(--glass-strong); box-shadow: 0 2px 8px -2px rgba(40, 20, 90, 0.18), inset 0 0 0 1px var(--glass-edge); }
+.btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--bg-k1l, var(--lilac)) 20%, var(--surface));
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--bg-k1l, var(--lilac)) 45%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 3px 10px rgba(26, 22, 46, 0.08);
+}
+@media (hover: hover) {
+  .btn:not(:disabled):not(.ghost):hover {
+    background: color-mix(in srgb, var(--bg-k1l, var(--lilac)) 28%, var(--surface));
+    border-color: color-mix(in srgb, var(--bg-k1l, var(--lilac)) 62%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 4px 14px rgba(26, 22, 46, 0.12);
+  }
+}
+:root[data-theme='dark'] .btn:not(.ghost) {
+  background: color-mix(in srgb, var(--bg-o1, var(--lilac)) 18%, #12131d);
+  color: #f4f1ff;
+  border-color: color-mix(in srgb, var(--bg-o1, var(--lilac)) 44%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 14px -4px color-mix(in srgb, var(--bg-o1, var(--lilac)) 32%, transparent);
+}
+@media (hover: hover) {
+  :root[data-theme='dark'] .btn:not(:disabled):not(.ghost):hover {
+    background: color-mix(in srgb, var(--bg-o1, var(--lilac)) 26%, #12131d);
+    border-color: color-mix(in srgb, var(--bg-o1, var(--lilac)) 62%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 18px -4px color-mix(in srgb, var(--bg-o1, var(--lilac)) 44%, transparent);
+  }
+}
+.btn:disabled { opacity: 0.45; box-shadow: none; }
+.btn.ghost {
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid rgba(32, 28, 52, 0.20);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 8px rgba(26, 22, 46, 0.06);
+}
+@media (hover: hover) {
+  .btn.ghost:not(:disabled):hover {
+    background: var(--surface-2);
+    border-color: rgba(32, 28, 52, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 3px 10px rgba(26, 22, 46, 0.09);
+  }
+}
+:root[data-theme='dark'] .btn.ghost {
+  background: #12131d;
+  color: var(--ink);
+  border-color: rgba(226, 222, 248, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+@media (hover: hover) {
+  :root[data-theme='dark'] .btn.ghost:not(:disabled):hover {
+    background: #1a1b28;
+    border-color: rgba(226, 222, 248, 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.42);
+  }
+}
+.mini {
+  border-radius: 9px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid rgba(32, 28, 52, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+@media (hover: hover) {
+  .mini:not(:disabled):not(.go):not(.danger):hover {
+    background: var(--surface-2);
+    border-color: rgba(32, 28, 52, 0.30);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+}
+:root[data-theme='dark'] .mini {
+  background: #141522;
+  color: var(--ink);
+  border-color: rgba(226, 222, 248, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+@media (hover: hover) {
+  :root[data-theme='dark'] .mini:not(:disabled):not(.go):not(.danger):hover {
+    background: #1c1d2c;
+    border-color: rgba(226, 222, 248, 0.26);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  }
+}
+.mini.danger {
+  background: color-mix(in srgb, #c42748 12%, var(--surface));
+  color: #c42748;
+  border-color: color-mix(in srgb, #c42748 34%, transparent);
+}
+:root[data-theme='dark'] .mini.danger {
+  background: color-mix(in srgb, #f27488 12%, #141522);
+  color: #f27488;
+  border-color: color-mix(in srgb, #f27488 32%, transparent);
+}
+@media (hover: hover) {
+  .mini.danger:not(:disabled):hover {
+    background: color-mix(in srgb, #c42748 20%, var(--surface));
+    border-color: color-mix(in srgb, #c42748 52%, transparent);
+  }
+  :root[data-theme='dark'] .mini.danger:not(:disabled):hover {
+    background: color-mix(in srgb, #f27488 20%, #141522);
+    border-color: color-mix(in srgb, #f27488 50%, transparent);
+  }
+}
 
 /* клетки и плашки календаря: hover задаётся в calendar.css, .cchip — без backdrop-filter */
 

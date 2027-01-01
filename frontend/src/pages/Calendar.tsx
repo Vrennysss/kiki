@@ -344,15 +344,15 @@ export function Calendar() {
             <button className="mini" onClick={() => setAnchor(startOfDay(new Date()))} aria-label="Сегодня"><span className="ib"><IconTarget /></span><span className="lbl">Сегодня</span></button>
             <button className="mini" onClick={() => setAnchor(shiftAnchor(view, anchor, 1))} aria-label="Следующий период">›</button>
           </div>
-          <button className="btn ghost" onClick={() => nav('/birthdays')} aria-label="Дни рождения">
+          <button className="cal-quiet" onClick={() => nav('/birthdays')} aria-label="Дни рождения">
             <span className="ib"><IconGift /></span>
             <span className="lbl">Дни рождения</span>
           </button>
-          <button className="btn ghost" onClick={() => setCreating(true)} aria-label="Новый календарь">
+          <button className="cal-quiet" onClick={() => setCreating(true)} aria-label="Новый календарь">
             <span className="ib"><IconCalendar /></span>
             <span className="lbl">Новый календарь</span>
           </button>
-          <button className="btn add-ev" onClick={() => newEvent()}>Добавить событие</button>
+          <button className="btn add-ev" onClick={() => newEvent()}><IconPlus /><span>Событие</span></button>
         </div>
       </div>
 

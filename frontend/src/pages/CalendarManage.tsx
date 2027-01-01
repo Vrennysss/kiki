@@ -171,15 +171,15 @@ export function CalendarManage() {
         </div>
         <div className="acts">
           {canEdit && (
-            <button className="btn ghost" onClick={() => setEventDialog({ event: null })} aria-label="Добавить событие">
+            <button className="btn" onClick={() => setEventDialog({ event: null })} aria-label="Добавить событие">
               <IconPlus />
               <span className="lbl">Добавить событие</span>
             </button>
           )}
           {calendar.is_owner && (
             <>
-              <button className="btn ghost" onClick={() => setDialog('edit')} aria-label="Переименовать"><span className="ib"><IconEdit /></span><span className="lbl">Переименовать</span></button>
-              <button className="btn" onClick={() => setDialog('invite')} aria-label={shared ? 'Пригласить' : 'Поделиться календарём'}>
+              <button className="btn ghost" onClick={() => setDialog('edit')} aria-label="Изменить календарь" title="Изменить название, цвет и значок"><span className="ib"><IconEdit /></span><span className="lbl">Оформление</span></button>
+              <button className="btn ghost" onClick={() => setDialog('invite')} aria-label={shared ? 'Пригласить' : 'Поделиться календарём'}>
                 <IconShare />
                 <span className="lbl">{shared ? 'Пригласить' : 'Поделиться календарём'}</span>
               </button>

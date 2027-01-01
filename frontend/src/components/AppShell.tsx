@@ -62,7 +62,7 @@ export function AppShell() {
   const loc = useLocation()
   const navType = useNavigationType()
   // Календарю нужна почти вся ширина экрана, остальным страницам достаточно центрированного контейнера
-  const wide = loc.pathname === '/calendar'
+  const wide = loc.pathname === '/' || loc.pathname === '/lists' || loc.pathname === '/notes' || loc.pathname === '/calendar' || loc.pathname === '/wishlists' || loc.pathname.startsWith('/wishlists/') || loc.pathname === '/vault'
 
   /** Прокрутка: новая страница открывается сверху, а при возврате (назад в браузере или ссылкой с restoreScroll) — там, где её оставили. */
   const path = useRef(loc.pathname)

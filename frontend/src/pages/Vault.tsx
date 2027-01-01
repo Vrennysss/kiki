@@ -5,7 +5,7 @@ import type { FileGroup, VaultFile, VaultQuota, Zone } from '../api/types'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { FileShareDialog } from '../components/FileShareDialog'
 import { GroupFormDialog, GroupHeader, GroupSelect } from '../components/GroupBits'
-import { IconCheck, IconClock, IconCross, IconDownload, IconLock, IconPlus, IconShare, IconTrash } from '../components/Icons'
+import { IconCheck, IconClock, IconCross, IconDownload, IconEdit, IconLock, IconPlus, IconShare, IconTrash } from '../components/Icons'
 import { MemberAvatar } from '../components/Person'
 import { Seg } from '../components/controls'
 import { VaultFileIcon, VaultGroupIcon, detectVaultFileType } from '../components/VaultIcons'
@@ -316,17 +316,27 @@ export function Vault() {
                 <span className="vs-gcnt">{files.length}</span>
               </button>
               {groups.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  className={`vs-gbtn c-${g.color}${filter === g.id ? ' on' : ''}`}
-                  aria-pressed={filter === g.id}
-                  onClick={() => setFilter(g.id)}
-                >
-                  <VaultGroupIcon name={g.icon || 'none'} color={g.color} size={17} />
-                  <span className="vs-gname">{g.name}</span>
-                  <span className="vs-gcnt">{files.filter((f) => f.group_id === g.id).length}</span>
-                </button>
+                <div key={g.id} className={`vs-grow${filter === g.id ? ' on' : ''}`}>
+                  <button
+                    type="button"
+                    className={`vs-gbtn c-${g.color}${filter === g.id ? ' on' : ''}`}
+                    aria-pressed={filter === g.id}
+                    onClick={() => setFilter(g.id)}
+                  >
+                    <VaultGroupIcon name={g.icon || 'none'} color={g.color} size={17} />
+                    <span className="vs-gname">{g.name}</span>
+                    <span className="vs-gcnt">{files.filter((f) => f.group_id === g.id).length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="vs-gedit"
+                    onClick={() => setGroupDialog({ group: g })}
+                    aria-label={`Редактировать группу ${g.name}`}
+                    title="Изменить название, цвет и иконку"
+                  >
+                    <IconEdit />
+                  </button>
+                </div>
               ))}
               {groups.length > 0 && (
                 <button type="button" className={`vs-gbtn${filter === 'none' ? ' on' : ''}`} aria-pressed={filter === 'none'} onClick={() => setFilter('none')}>

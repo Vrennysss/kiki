@@ -25,6 +25,9 @@
   gap: 18px;
   align-items: start;
 }
+@media (min-width: 1600px) {
+  .vs-grid { grid-template-columns: 312px minmax(0, 1fr); gap: 22px; }
+}
 @media (max-width: 900px) {
   .vs-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -579,3 +582,46 @@
 .shrow .opts { margin: 0 0 6px 26px; }
 .shrow .safe { margin: 0 0 8px 26px; }
 a.mini { text-decoration: none; display: inline-block; color: inherit; }
+
+.vs-grow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vs-grow .vs-gbtn {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.vs-gedit {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-2);
+  background: transparent;
+  opacity: 0.45;
+  transition: opacity 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+.vs-gedit svg {
+  width: 15px;
+  height: 15px;
+}
+.vs-grow.on .vs-gedit {
+  opacity: 0.8;
+}
+@media (hover: hover) {
+  .vs-grow:hover .vs-gedit {
+    opacity: 0.9;
+  }
+  .vs-gedit:hover {
+    opacity: 1;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+}
+@media (hover: none) {
+  .vs-gedit { opacity: 0.8; }
+}

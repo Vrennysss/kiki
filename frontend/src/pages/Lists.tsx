@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { api, errText } from '../api/client'
 import type { TaskList } from '../api/types'
 import { AppearanceDialog } from '../components/AppearanceDialog'
-import { IconCheck, IconCross } from '../components/Icons'
+import { IconCheck, IconCross, IconPlus } from '../components/Icons'
 import { ListFormDialog } from '../components/ListFormDialog'
 import { ListTile } from '../components/ListTile'
 import { RegularCard } from '../components/RegularUpcoming'
@@ -128,7 +128,7 @@ export function Lists() {
         )
       })}
 
-      <div style={{ marginTop: 22 }}>
+      <div className="lists-bar">
         <Seg
           value={tab}
           options={[
@@ -140,6 +140,17 @@ export function Lists() {
           onChange={changeTab}
           label="Фильтр"
         />
+        {loaded && (
+          <button
+            type="button"
+            className="btn lists-add-btn"
+            onClick={() => setCreating(true)}
+            aria-label="Новый список"
+            title="Новый список"
+          >
+            <IconPlus />
+          </button>
+        )}
       </div>
 
       {view !== 'archived' && <RegularCard onOpen={openRegular} />}
@@ -148,11 +159,7 @@ export function Lists() {
         {shown.map((l, i) => (
           <ListTile key={l.id} list={l} index={i} leaving={!inTab(l, tab)} onEdit={l.is_owner ? () => setStyling(l) : undefined} />
         ))}
-        {loaded && view !== 'archived' && (
-          <button className="newtile" onClick={() => setCreating(true)}>
-            Новый список
-          </button>
-        )}
+
       </div>
       {loaded && shown.length === 0 && view !== 'all' && tab === view && (
         <p className="empty">{view === 'archived' ? 'В архиве пока пусто.' : 'Здесь пока ничего нет.'}</p>
