@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Back half of tilted accretion disk -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-16">
+        <path
+            android:strokeColor="#669f85ff"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round"
+            android:pathData="M18,54 A36,11.5 0 0,1 90,54" />
+        <path
+            android:strokeColor="#9f85ff"
+            android:strokeWidth="2.2"
+            android:strokeLineCap="round"
+            android:pathData="M21,54 A33,10 0 0,1 87,54" />
+    </group>
+
+    <!-- Outer neon halo ring -->
+    <path
+        android:strokeColor="#389f85ff"
+        android:strokeWidth="5.5"
+        android:pathData="M54,32 A22,22 0 1,0 54,76 A22,22 0 1,0 54,32 Z" />
+
+    <!-- Black hole core -->
+    <path
+        android:fillColor="#05040d"
+        android:strokeColor="#d5c6fa"
+        android:strokeWidth="2.4"
+        android:pathData="M54,33 A21,21 0 1,0 54,75 A21,21 0 1,0 54,33 Z" />
+
+    <!-- Glowing KIKI eyes -->
+    <path
+        android:fillColor="#f4f1ff"
+        android:pathData="M46.5,48.5 A2.6,3.8 0 1,0 46.5,56.1 A2.6,3.8 0 1,0 46.5,48.5 Z" />
+    <path
+        android:fillColor="#f4f1ff"
+        android:pathData="M61.5,48.5 A2.6,3.8 0 1,0 61.5,56.1 A2.6,3.8 0 1,0 61.5,48.5 Z" />
+
+    <!-- Front half of tilted accretion disk crossing below core -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-16">
+        <path
+            android:strokeColor="#9f85ff"
+            android:strokeWidth="4.2"
+            android:strokeLineCap="round"
+            android:pathData="M18,54 A36,11.5 0 0,0 90,54" />
+        <path
+            android:strokeColor="#d5c6fa"
+            android:strokeWidth="2.0"
+            android:strokeLineCap="round"
+            android:pathData="M22,55 A32,9.5 0 0,0 86,55" />
+    </group>
+</vector>

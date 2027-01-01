@@ -26,7 +26,6 @@ infra/docker-compose.truenas.local.yml
 # Локальные рабочие области, макеты дизайна и мобильные приложения (хранятся только локально)
 .claude/
 mockups/
-mobile/
 frontend/android/
 frontend/capacitor.config.json
 releases/
