@@ -442,6 +442,7 @@ export interface Note {
   members: ListMember[]
   archived: boolean
   trashed_at: string | null
+  share_token?: string | null
   updated_at: string
   updated_by_name: string | null
   created_at: string

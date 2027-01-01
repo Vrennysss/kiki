@@ -456,6 +456,7 @@ class NoteItem {
   final bool canEdit;
   final bool isOwner;
   final String coverPreset;
+  final String? shareToken;
 
   const NoteItem({
     required this.id,
@@ -470,6 +471,7 @@ class NoteItem {
     this.canEdit = true,
     this.isOwner = true,
     this.coverPreset = '',
+    this.shareToken,
   });
 
   NoteItem copyWith({
@@ -480,6 +482,7 @@ class NoteItem {
     String? updatedAt,
     bool? archived,
     String? trashedAt,
+    String? shareToken,
   }) {
     return NoteItem(
       id: id,
@@ -494,6 +497,7 @@ class NoteItem {
       canEdit: canEdit,
       isOwner: isOwner,
       coverPreset: coverPreset,
+      shareToken: shareToken ?? this.shareToken,
     );
   }
 
@@ -512,6 +516,7 @@ class NoteItem {
       canEdit: (json['can_edit'] as bool?) ?? true,
       isOwner: (json['is_owner'] as bool?) ?? true,
       coverPreset: (json['cover_preset'] as String?) ?? '',
+      shareToken: json['share_token'] as String?,
     );
   }
 }

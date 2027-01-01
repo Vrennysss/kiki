@@ -19,6 +19,7 @@ class Note(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     trashed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    share_token = models.CharField(max_length=32, null=True, blank=True, unique=True, db_index=True)
 
     class Meta:
         verbose_name = "заметка"

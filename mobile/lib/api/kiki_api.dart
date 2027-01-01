@@ -594,6 +594,27 @@ class KikiApi {
     }
   }
 
+  Future<NoteItem> shareNote(int noteId, {bool regenerate = false}) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/notes/$noteId/share/',
+        data: {'regenerate': regenerate},
+      );
+      return NoteItem.fromJson(res.data ?? const {});
+    } catch (e) {
+      throw _mapError(e);
+    }
+  }
+
+  Future<NoteItem> unshareNote(int noteId) async {
+    try {
+      final res = await _dio.delete<Map<String, dynamic>>('/notes/$noteId/share/');
+      return NoteItem.fromJson(res.data ?? const {});
+    } catch (e) {
+      throw _mapError(e);
+    }
+  }
+
   Future<void> emptyNotesTrash() async {
     try {
       await _dio.post<void>('/notes/trash/empty/');

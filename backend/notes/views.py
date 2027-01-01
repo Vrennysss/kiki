@@ -1,5 +1,6 @@
 import logging
 import re
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -7,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -83,6 +85,7 @@ def note_payload(note: Note, user) -> dict:
         "my_status": mine.status if mine else None,
         "archived": bool(mine.archived) if (mine and not pending) else False,
         "trashed_at": note.trashed_at.isoformat() if note.trashed_at else None,
+        "share_token": None if pending else note.share_token,
         "title": note.title,
         "body": "" if pending else note.body,
         "color": note.color,
@@ -444,3 +447,81 @@ class NoteImageView(APIView):
         response = stream_file(image, inline_mime=image.mime)
         response["Cache-Control"] = "private, max-age=3600"
         return response
+
+
+# ---------------------------------------------------------------- публичный доступ по ссылке
+
+def _new_share_token() -> str:
+    return secrets.token_urlsafe(18)[:24]
+
+
+class NoteShareView(APIView):
+    """Включить/перевыпустить (POST) или отозвать (DELETE) публичную ссылку на заметку."""
+
+    def post(self, request, note_id):
+        member = load_note(request.user, note_id, owner=True)
+        note = member.note
+        regenerate = bool(request.data.get("regenerate"))
+        if not note.share_token or regenerate:
+            note.share_token = _new_share_token()
+            note.save(update_fields=["share_token"])
+        return Response(_payload(request.user, note.pk))
+
+    def delete(self, request, note_id):
+        member = load_note(request.user, note_id, owner=True)
+        note = member.note
+        if note.share_token:
+            note.share_token = None
+            note.save(update_fields=["share_token"])
+        return Response(_payload(request.user, note.pk))
+
+
+class PublicNoteView(APIView):
+    """Публичный просмотр заметки по ссылке без авторизации."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, token):
+        try:
+            note = (
+                Note.objects.select_related("owner")
+                .prefetch_related("tags")
+                .get(share_token=token, trashed_at__isnull=True)
+            )
+        except Note.DoesNotExist:
+            raise NotFound("Заметка не найдена или ссылка отозвана")
+        return Response(
+            {
+                "id": note.pk,
+                "title": note.title,
+                "body": note.body,
+                "color": note.color,
+                "cover_preset": note.cover_preset,
+                "cover_layout": note.cover_layout,
+                "tags": [t.name for t in note.tags.all()],
+                "author_name": note.owner.display_name,
+                "updated_at": note.updated_at.isoformat(),
+            }
+        )
+
+
+class PublicNoteImageView(APIView):
+    """Отдача картинки внутри публичной заметки при совпадении share_token."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, token, image_id):
+        try:
+            img = NoteImage.objects.select_related("note").get(
+                pk=image_id,
+                note__share_token=token,
+                note__trashed_at__isnull=True,
+            )
+        except NoteImage.DoesNotExist:
+            raise NotFound("Картинка не найдена")
+        key = crypto.unwrap_key(bytes(img.wrapped_key))
+        data = crypto.decrypt(key, storage.read_blob(img.storage_name))
+        from django.http import HttpResponse
+        resp = HttpResponse(data, content_type=img.mime)
+        resp["Cache-Control"] = "public, max-age=3600"
+        return resp

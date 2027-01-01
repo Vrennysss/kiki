@@ -13,4 +13,7 @@ urlpatterns = [
     path("notes/<int:note_id>/members/", views.NoteMembersView.as_view()),
     path("notes/<int:note_id>/members/<int:user_id>/", views.NoteMemberDetailView.as_view()),
     path("notes/<int:note_id>/respond/", views.NoteRespondView.as_view()),
+    path("notes/<int:note_id>/share/", views.NoteShareView.as_view()),
+    path("public/notes/<str:token>/", views.PublicNoteView.as_view()),
+    path("public/notes/<str:token>/images/<int:image_id>/", views.PublicNoteImageView.as_view()),
 ]

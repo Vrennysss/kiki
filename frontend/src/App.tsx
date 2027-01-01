@@ -11,6 +11,7 @@ import { ListDetail } from './pages/ListDetail'
 import { Lists } from './pages/Lists'
 import { Login } from './pages/Login'
 import { Notes } from './pages/Notes'
+import { PublicNote } from './pages/PublicNote'
 import { PublicWishlist } from './pages/PublicWishlist'
 import { ResetPassword } from './pages/ResetPassword'
 import { Settings } from './pages/Settings'
@@ -49,6 +50,7 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/invite/:token" element={<AcceptInvite />} />
         <Route path="/w/:token" element={<PublicWishlist />} />
+        <Route path="/n/:token" element={<PublicNote />} />
         <Route path="/reset/:token" element={<ResetPassword />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>

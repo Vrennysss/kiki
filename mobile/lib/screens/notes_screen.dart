@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
@@ -812,6 +813,211 @@ class _NoteViewerSheetState extends State<_NoteViewerSheet> {
     }
   }
 
+  static const _shareChannel = MethodChannel('kiki/share');
+
+  String _noteAsText() {
+    final parts = <String>[];
+    if (_note.title.trim().isNotEmpty) parts.add(_note.title.trim());
+    final body = _htmlToEditor(_note.body).trim();
+    if (body.isNotEmpty) parts.add(body);
+    if (_note.tags.isNotEmpty) parts.add(_note.tags.map((t) => '#$t').join(' '));
+    return parts.join('\n\n');
+  }
+
+  Future<void> _shareSystem(String text, {String subject = 'Заметка KIKI'}) async {
+    try {
+      await _shareChannel.invokeMethod<bool>('shareText', {'text': text, 'subject': subject});
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Скопировано в буфер обмена')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openShareDialog() async {
+    await showKikiModal<void>(
+      context,
+      maxWidth: 480,
+      builder: (ctx) {
+        bool localBusy = false;
+        return StatefulBuilder(
+          builder: (ctx, setDlg) {
+            final ext = KikiThemeExt.of(ctx);
+            final token = _note.shareToken;
+            final publicUrl = (token != null && token.isNotEmpty)
+                ? (widget.appState.api.resolveUrl('/n/$token') ?? 'https://kiki.orwell-1.ru/n/$token')
+                : null;
+
+            Future<void> togglePublic({bool regenerate = false, bool disable = false}) async {
+              setDlg(() => localBusy = true);
+              try {
+                final updated = disable
+                    ? await widget.appState.api.unshareNote(_note.id)
+                    : await widget.appState.api.shareNote(_note.id, regenerate: regenerate);
+                if (mounted) {
+                  setState(() {
+                    _note = updated;
+                    _changed = true;
+                  });
+                }
+                setDlg(() => localBusy = false);
+              } catch (e) {
+                setDlg(() => localBusy = false);
+                if (ctx.mounted) {
+                  ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.toString())));
+                }
+              }
+            }
+
+            return Padding(
+              padding: const EdgeInsets.all(14),
+              child: DotCard(
+                flatSurface: true,
+                borderRadius: 18,
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Поделиться заметкой',
+                            style: KikiTheme.tekturStyle(fontSize: 17, fontWeight: FontWeight.w600, color: ext.ink),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: Icon(Icons.close_rounded, size: 20, color: ext.ink2),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    if (_note.isOwner && _note.trashedAt == null) ...[
+                      Text(
+                        'Публичная ссылка (открывается в браузере без входа)',
+                        style: KikiTheme.monoStyle(fontSize: 11.5, color: ext.ink2),
+                      ),
+                      const SizedBox(height: 8),
+                      if (publicUrl != null) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            color: ext.surface2,
+                            border: Border.all(color: ext.line),
+                          ),
+                          child: SelectableText(
+                            publicUrl,
+                            style: KikiTheme.monoStyle(fontSize: 12, color: ext.o1),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            KikiMatteButton(
+                              height: 34,
+                              icon: const Icon(Icons.copy_rounded, size: 15),
+                              label: 'Копировать',
+                              onPressed: localBusy
+                                  ? null
+                                  : () async {
+                                      await Clipboard.setData(ClipboardData(text: publicUrl));
+                                      if (ctx.mounted) {
+                                        ScaffoldMessenger.of(ctx).showSnackBar(
+                                          const SnackBar(content: Text('Ссылка скопирована')),
+                                        );
+                                      }
+                                    },
+                            ),
+                            KikiMatteButton(
+                              height: 34,
+                              ghost: true,
+                              icon: const Icon(Icons.share_outlined, size: 15),
+                              label: 'Отправить',
+                              onPressed: localBusy
+                                  ? null
+                                  : () => _shareSystem(
+                                        publicUrl,
+                                        subject: _note.title.isEmpty ? 'Заметка KIKI' : _note.title,
+                                      ),
+                            ),
+                            KikiMatteButton(
+                              height: 34,
+                              ghost: true,
+                              label: 'Обновить',
+                              onPressed: localBusy ? null : () => togglePublic(regenerate: true),
+                            ),
+                            KikiMatteButton(
+                              height: 34,
+                              ghost: true,
+                              accentColor: ext.danger,
+                              label: 'Отключить',
+                              onPressed: localBusy ? null : () => togglePublic(disable: true),
+                            ),
+                          ],
+                        ),
+                      ] else
+                        KikiMatteButton(
+                          height: 38,
+                          icon: const Icon(Icons.link_rounded, size: 16),
+                          label: localBusy ? 'Создаю…' : 'Включить публичную ссылку',
+                          onPressed: localBusy ? null : () => togglePublic(),
+                        ),
+                      const SizedBox(height: 16),
+                      Divider(height: 1, color: ext.line),
+                      const SizedBox(height: 14),
+                    ],
+                    Text(
+                      'Отправить текстом / Markdown',
+                      style: KikiTheme.monoStyle(fontSize: 11.5, color: ext.ink2),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        KikiMatteButton(
+                          height: 36,
+                          icon: const Icon(Icons.send_rounded, size: 15),
+                          label: 'Поделиться текстом',
+                          onPressed: () => _shareSystem(
+                            _noteAsText(),
+                            subject: _note.title.isEmpty ? 'Заметка KIKI' : _note.title,
+                          ),
+                        ),
+                        KikiMatteButton(
+                          height: 36,
+                          ghost: true,
+                          icon: const Icon(Icons.copy_all_rounded, size: 15),
+                          label: 'Копировать текст',
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: _noteAsText()));
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                const SnackBar(content: Text('Текст заметки скопирован')),
+                              );
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _edit() async {
     final saved = await showKikiModal<NoteItem>(
       context,
@@ -912,6 +1118,7 @@ class _NoteViewerSheetState extends State<_NoteViewerSheet> {
                         else ...[
                           if (_note.canEdit)
                             _noteIcoBtn(ext, Icons.edit_outlined, 'Редактировать', _busy ? null : _edit),
+                          _noteIcoBtn(ext, Icons.share_outlined, 'Поделиться', _busy ? null : _openShareDialog),
                           _noteIcoBtn(
                             ext,
                             _note.archived ? Icons.unarchive_outlined : Icons.archive_outlined,

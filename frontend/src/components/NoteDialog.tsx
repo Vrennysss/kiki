@@ -56,6 +56,7 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
   const [loadKey, setLoadKey] = useState(0)
   const [candidates, setCandidates] = useState<Person[]>([])
   const [picked, setPicked] = useState<number[]>([])
+  const [shareOpen, setShareOpen] = useState(false)
   const [role, setRole] = useState<ListRole>('edit')
   const [editing, setEditing] = useState(!note)
 
@@ -219,6 +220,65 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
       },
     )
 
+  const publicUrl = current?.share_token ? `${window.location.origin}/n/${current.share_token}` : ''
+
+  const enableShare = (regenerate = false) =>
+    act(
+      () => api.post<Note>(`/notes/${current!.id}/share/`, { regenerate }),
+      ({ data }) => {
+        apply(data)
+        toast(regenerate ? 'Ссылка обновлена' : 'Публичная ссылка включена')
+      },
+    )
+
+  const disableShare = () =>
+    act(
+      () => api.delete<Note>(`/notes/${current!.id}/share/`),
+      ({ data }) => {
+        apply(data)
+        toast('Доступ по ссылке отключён')
+      },
+    )
+
+  const copyShareUrl = async () => {
+    if (!publicUrl) return
+    try {
+      await navigator.clipboard.writeText(publicUrl)
+      toast('Ссылка скопирована')
+    } catch {
+      toast('Не удалось скопировать ссылку')
+    }
+  }
+
+  const buildNoteMarkdown = () => {
+    const parts: string[] = []
+    if (title.trim()) parts.push(`# ${title.trim()}`)
+    const cleanBody = body.replace(/<[^>]+>/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+    if (cleanBody) parts.push(cleanBody)
+    if (tags.length) parts.push(tags.map((t) => `#${t}`).join(' '))
+    return parts.join('\n\n')
+  }
+
+  const copyNoteText = async () => {
+    try {
+      await navigator.clipboard.writeText(buildNoteMarkdown())
+      toast('Текст заметки скопирован')
+    } catch {
+      toast('Не удалось скопировать текст')
+    }
+  }
+
+  const downloadNoteMd = () => {
+    const md = buildNoteMarkdown()
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${(title.trim() || 'note').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60)}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   const toggleArchive = () =>
     act(
       () => api.post<Note>(`/notes/${current!.id}/archive/`, { archived: !current!.archived }),
@@ -280,6 +340,31 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
                 <img src={presetUri(viewCover)} alt="" />
               </div>
             )}
+            {shareOpen && current && !inTrash && (
+              <div style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', background: 'var(--surface-2, rgba(255,255,255,0.04))', position: 'relative', zIndex: 3 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--ink-2)', marginBottom: 8 }}>Поделиться заметкой</div>
+                {current.is_owner && (
+                  <div style={{ marginBottom: 10 }}>
+                    {publicUrl ? (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <input readOnly value={publicUrl} style={{ flex: '1 1 200px', minWidth: 0, height: 32, padding: '0 10px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--ink)', fontSize: 12.5 }} onFocus={(e) => e.currentTarget.select()} />
+                        <button type="button" className="btn sm" disabled={busy} onClick={() => void copyShareUrl()}>Копировать</button>
+                        <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void enableShare(true)}>Обновить</button>
+                        <button type="button" className="btn ghost sm" disabled={busy} onClick={() => void disableShare()}>Отключить</button>
+                      </div>
+                    ) : (
+                      <button type="button" className="btn sm" disabled={busy} onClick={() => void enableShare(false)}>
+                        Включить публичную ссылку
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn ghost sm" onClick={() => void copyNoteText()}>Скопировать текст</button>
+                  <button type="button" className="btn ghost sm" onClick={downloadNoteMd}>Скачать .md</button>
+                </div>
+              </div>
+            )}
             <div className="note-view-head">
               {title ? <h2 className="note-view-title">{title}</h2> : <span />}
               <div className="note-view-actions" role="toolbar" aria-label="Действия с заметкой">
@@ -303,6 +388,21 @@ export function NoteDialog({ open, onClose, note, knownTags, trashDays = 30, onS
                     {canEdit && (
                       <button type="button" className="note-ico-btn" disabled={busy} onClick={startEdit} aria-label="Редактировать" title="Редактировать">
                         <IconEdit />
+                      </button>
+                    )}
+                    {current && (
+                      <button
+                        type="button"
+                        className={`note-ico-btn${shareOpen || current.share_token ? ' on' : ''}`}
+                        disabled={busy}
+                        onClick={() => setShareOpen((v) => !v)}
+                        aria-label="Поделиться"
+                        title="Поделиться заметкой"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                        </svg>
                       </button>
                     )}
                     {current && (
