@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, errText } from '../api/client'
 import { SPACE_COLORS, type Person, type SpaceColor, type Wishlist } from '../api/types'
+import { COVER_KEYS } from '../lib/appearance'
 import { useAuth } from '../store/auth'
 import { usePeople } from '../store/people'
 import { useWishlists } from '../store/wishlists'
@@ -33,7 +34,7 @@ export function WishlistFormDialog({ open, onClose, mode, wishlist, onDone }: Pr
     if (!open) return
     setName(mode === 'edit' ? (wishlist?.name ?? '') : '')
     setNote(mode === 'edit' ? (wishlist?.note ?? '') : '')
-    setColor(wishlist?.color ?? 'rose')
+    setColor(mode === 'create' ? SPACE_COLORS[Math.floor(Math.random() * SPACE_COLORS.length)].id : (wishlist?.color ?? 'rose'))
     setIcon(wishlist?.icon ?? '')
     setPicked([])
     setError('')
@@ -53,9 +54,10 @@ export function WishlistFormDialog({ open, onClose, mode, wishlist, onDone }: Pr
     setBusy(true)
     try {
       const body = { name: name.trim(), note: note.trim(), color, icon }
+      const coverPreset = COVER_KEYS[Math.floor(Math.random() * COVER_KEYS.length)]
       const { data } =
         mode === 'create'
-          ? await api.post<Wishlist>('/wishlists/', { ...body, invite_user_ids: picked })
+          ? await api.post<Wishlist>('/wishlists/', { ...body, cover_preset: coverPreset, cover_layout: 'bg', invite_user_ids: picked })
           : await api.patch<Wishlist>(`/wishlists/${wishlist!.id}/`, body)
       upsert(data)
       onDone?.(data)

@@ -60,15 +60,14 @@ describe('Вишлисты: оформление плиток', () => {
 
   afterEach(() => vi.restoreAllMocks())
 
-  it('отображает узор, обложку и размер плиток для своих и чужих вишлистов', () => {
+  it('отображает фоновую обложку без узора и размер плиток для своих и чужих вишлистов', () => {
     const { container } = render(<MemoryRouter><Wishlists /></MemoryRouter>)
 
     const ownWrap = container.querySelector('[data-tid="7"]') as HTMLElement
     expect(ownWrap).toHaveClass('tw', 'sz-wide')
     const ownTile = ownWrap.querySelector('a.tile') as HTMLElement
-    expect(ownTile).toHaveClass('tint', 'c-lilac', 'cv', 'cv-hdr')
-    expect(ownTile).not.toHaveClass('nopat')
-    expect(ownTile.querySelector('.cvr-hdr img')).toBeInTheDocument()
+    expect(ownTile).toHaveClass('tint', 'c-lilac', 'nopat', 'cv', 'cv-bg')
+    expect(ownTile.querySelector('.cvr-bg img')).toBeInTheDocument()
 
     const otherWrap = container.querySelector('[data-tid="8"]') as HTMLElement
     expect(otherWrap).toHaveClass('tw', 'sz-big')
@@ -81,7 +80,7 @@ describe('Вишлисты: оформление плиток', () => {
     expect(screen.queryByRole('button', { name: 'Оформить вишлист «Подарки маме»' })).not.toBeInTheDocument()
   })
 
-  it('открывает AppearanceDialog и отправляет PATCH /wishlists/<id>/', async () => {
+  it('открывает упрощённый AppearanceDialog (bgOnly) и отправляет PATCH /wishlists/<id>/', async () => {
     const patch = vi.spyOn(api, 'patch').mockImplementation(async (_u: string, body: unknown) => ({
       data: { ...ownWishlist, ...(body as object) },
     }))
@@ -90,22 +89,19 @@ describe('Вишлисты: оформление плиток', () => {
 
     await user.click(screen.getByRole('button', { name: 'Оформить вишлист «День рождения»' }))
     expect(screen.getByRole('dialog', { name: 'Оформление вишлиста' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Узор' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('tab', { name: 'Узор' }))
-    await user.click(screen.getByRole('button', { name: 'Орбиты' }))
-    await user.click(screen.getByRole('tab', { name: 'Цвет' }))
     await user.click(screen.getByRole('button', { name: 'Персик' }))
     await user.click(screen.getByRole('button', { name: 'Сохранить' }))
 
     await waitFor(() => expect(patch).toHaveBeenCalled())
     expect(patch).toHaveBeenCalledWith('/wishlists/7/', expect.objectContaining({
       color: 'peach',
-      pattern: 'orbits',
+      pattern: '',
       tile_size: 'wide',
       cover_preset: 'sea',
-      cover_layout: 'hdr',
+      cover_layout: 'bg',
     }))
-    expect(useWishlists.getState().wishlists.find((w) => w.id === 7)?.pattern).toBe('orbits')
     expect(useWishlists.getState().wishlists.find((w) => w.id === 7)?.color).toBe('peach')
   })
 })

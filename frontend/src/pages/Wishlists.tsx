@@ -10,7 +10,7 @@ import { MemberAvatar } from '../components/Person'
 import { WishlistFormDialog } from '../components/WishlistFormDialog'
 import { SHAPES } from '../components/WishRow'
 import { kDenied, kReact } from '../kiki/runtime'
-import { COVER_KEYS, coverSrc, patternVars } from '../lib/appearance'
+import { COVER_KEYS, coverSrc } from '../lib/appearance'
 import { plural } from '../lib/dates'
 import { useUi } from '../store/ui'
 import { useWishlists } from '../store/wishlists'
@@ -28,10 +28,9 @@ interface WishlistTileProps {
 export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, onEdit }: WishlistTileProps) {
   const theme = useUi((s) => s.theme)
   const cover = w.cover
-  const layout = cover?.layout
   const shapeIdx = (index + (kind === 'other' ? 2 : 0)) % 4
-  const style: CSSProperties = { borderRadius: SHAPES[shapeIdx], ...(w.pattern ? patternVars(w.pattern, w.pattern_level) : {}) }
-  const cls = ['tile', 'tint', `c-${w.color}`, w.pattern ? '' : 'nopat', cover ? `cv cv-${layout}` : '', preview ? 'pv' : ''].filter(Boolean).join(' ')
+  const style: CSSProperties = { borderRadius: SHAPES[shapeIdx] }
+  const cls = ['tile', 'tint', `c-${w.color}`, 'nopat', cover ? 'cv cv-bg' : '', preview ? 'pv' : ''].filter(Boolean).join(' ')
 
   const img = cover ? (
     <img
@@ -101,11 +100,7 @@ export function WishlistTile({ wishlist: w, index = 0, kind = 'own', preview, on
     </>
   )
 
-  let body
-  if (cover && layout === 'hdr') body = <><div className="cvr cvr-hdr">{img}</div>{head}{rest}</>
-  else if (cover && layout === 'mark') body = <><div className="hrow"><div className="cvr cvr-mark">{img}</div><div>{head}</div></div>{rest}</>
-  else if (cover) body = <><div className="cvr cvr-bg">{img}</div>{head}{rest}</>
-  else body = <>{head}{rest}</>
+  const body = cover ? <><div className="cvr cvr-bg">{img}</div>{head}{rest}</> : <>{head}{rest}</>
 
   const wrapCls = `tw${w.tile_size ? ` sz-${w.tile_size}` : ''}`
   if (preview) return <div className={wrapCls}><div className={cls} style={style}>{body}</div></div>
@@ -228,7 +223,7 @@ export function Wishlists() {
         baseUrl="/wishlists"
         title="Оформление вишлиста"
         coverKeys={COVER_KEYS}
-        bgOnly={false}
+        bgOnly
         onUpdated={(updated) => upsert(updated)}
         renderPreview={(w) => <WishlistTile wishlist={w} preview />}
       />
