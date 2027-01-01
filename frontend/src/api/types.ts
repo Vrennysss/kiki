@@ -110,6 +110,8 @@ export interface TaskList {
   is_owner: boolean
   my_role: ListRole | null
   my_status: 'ok' | 'pending' | null
+  /** Личный архив текущего участника. */
+  archived?: boolean
   total: number
   done: number
   /** Сколько в списке повторяющихся задач: в total и done они не входят. */

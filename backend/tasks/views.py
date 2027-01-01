@@ -20,6 +20,7 @@ from .repeat import apply_repeat, is_recurring, occurs_on
 from .services import recurring_on_day, recurring_tasks, tasks_on_day
 from .models import ListMember, ListRole, ListStatus, RepeatType, SchedType, Task, TaskCompletion, TaskList
 from .serializers import (
+    ArchiveSerializer,
     InviteMembersSerializer,
     ListCreateSerializer,
     ListWriteSerializer,
@@ -250,6 +251,22 @@ class ListRespondView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class ListArchiveView(APIView):
+    """Личный архив списка задач: любой принятый участник может убрать список в архив или вернуть обратно."""
+
+    def post(self, request, list_id):
+        member = load_list(request.user, list_id)
+        if member.list.is_regular:
+            raise ValidationError({"detail": ["Список «Регулярные» нельзя архивировать"]})
+        ser = ArchiveSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        archived = ser.validated_data["archived"]
+        if member.archived != archived:
+            member.archived = archived
+            member.save(update_fields=["archived"])
+        return Response(_payload(request.user, list_id))
+
+
 # ---------------------------------------------------------------- tasks
 
 MAX_OCCURRENCE_AHEAD = 400  # дальше стольких дней от «сегодня» повтор отметить нельзя
@@ -397,7 +414,7 @@ class DeadlinesView(APIView):
             raise ValidationError({"detail": "Укажите from и to в формате ГГГГ-ММ-ДД"})
         if end < start or (end - start).days > 62:
             raise ValidationError({"detail": "Период должен быть от 0 до 62 дней"})
-        mine = {"members__user": request.user, "members__status": ListStatus.OK}
+        mine = {"members__user": request.user, "members__status": ListStatus.OK, "members__archived": False}
         lists = TaskList.objects.filter(**mine).filter(
             Q(sched_type=SchedType.DATE, sched_from__gte=start, sched_from__lte=end)
             | Q(sched_type=SchedType.PERIOD, sched_from__lte=end, sched_to__gte=start)
@@ -405,6 +422,7 @@ class DeadlinesView(APIView):
         tasks = Task.objects.filter(
             list__members__user=request.user,
             list__members__status=ListStatus.OK,
+            list__members__archived=False,
             repeat_type=RepeatType.NONE,
             date__gte=start,
             date__lte=end,

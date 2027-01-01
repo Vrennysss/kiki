@@ -11,6 +11,7 @@ import type { Repeat } from '../lib/repeat'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { DoneFold } from '../components/DoneFold'
 import {
+  IconArchive,
   IconBack,
   IconCalendar,
   IconCheck,
@@ -20,6 +21,7 @@ import {
   IconImage,
   IconLock,
   IconPlus,
+  IconRestore,
   IconShare,
   IconTrash,
   IconUsers,
@@ -323,6 +325,17 @@ export function ListDetail() {
     }
   }
 
+  async function toggleArchive() {
+    if (!list || regular) return
+    const next = !list.archived
+    const res = await guard(() => api.post<TaskList>(`/lists/${id}/archive/`, { archived: next }))
+    if (res) {
+      upsert(res.data)
+      toast(res.data.archived ? 'Список убран в архив' : 'Список возвращён из архива')
+      kReact('nod')
+    }
+  }
+
   async function remove() {
     const ok = await guard(() => api.delete(`/lists/${id}/`))
     if (ok === undefined) return
@@ -568,6 +581,7 @@ export function ListDetail() {
               <div className="ld-hero-meta">
                 <span>{shared ? <IconUsers /> : <IconLock />}{shared ? 'Общий' : 'Личный'}</span>
                 <span>{list.is_owner ? 'Вы владелец' : canEdit ? 'Вы можете менять' : 'Только просмотр'}</span>
+                {list.archived && <span><IconArchive />В архиве</span>}
                 {sched && <span><IconCalendar />{sched}</span>}
               </div>
             </div>
@@ -731,6 +745,15 @@ export function ListDetail() {
                     </button>
                   </>
                 )}
+                <button
+                  type="button"
+                  className="ld-ico-btn"
+                  onClick={() => void toggleArchive()}
+                  aria-label={list.archived ? 'Вернуть из архива' : 'Убрать в архив'}
+                  title={list.archived ? 'Вернуть из архива' : 'Убрать в архив'}
+                >
+                  {list.archived ? <IconRestore /> : <IconArchive />}
+                </button>
               </div>
               {list.is_owner ? (
                 <ConfirmButton

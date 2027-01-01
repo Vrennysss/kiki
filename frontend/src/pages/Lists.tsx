@@ -12,9 +12,10 @@ import { useLists } from '../store/lists'
 import { useUi } from '../store/ui'
 import { useViewNav } from '../lib/useViewNav'
 
-type Tab = 'all' | 'mine' | 'shared'
+type Tab = 'all' | 'mine' | 'shared' | 'archived'
 const isShared = (l: TaskList) => l.members.length > 1
-const inTab = (l: TaskList, t: Tab) => t === 'all' || (t === 'mine' ? !isShared(l) : isShared(l))
+const inTab = (l: TaskList, t: Tab) =>
+  t === 'archived' ? !!l.archived : !l.archived && (t === 'all' || (t === 'mine' ? !isShared(l) : isShared(l)))
 const LEAVE_MS = 170
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -39,6 +40,7 @@ export function Lists() {
 
   const invites = lists.filter((l) => l.my_status === 'pending')
   const mine = lists.filter((l) => l.my_status === 'ok' && !l.is_regular)
+  const archivedCount = mine.filter((l) => l.archived).length
   const shown = mine.filter((l) => inTab(l, view))
 
   const changeTab = useCallback((t: Tab) => {
@@ -129,25 +131,32 @@ export function Lists() {
       <div style={{ marginTop: 22 }}>
         <Seg
           value={tab}
-          options={[['all', 'Все'], ['mine', 'Личные'], ['shared', 'Общие']] as const}
+          options={[
+            ['all', 'Все'],
+            ['mine', 'Личные'],
+            ['shared', 'Общие'],
+            ['archived', archivedCount > 0 ? `Архив (${archivedCount})` : 'Архив'],
+          ] as const}
           onChange={changeTab}
           label="Фильтр"
         />
       </div>
 
-      <RegularCard onOpen={openRegular} />
+      {view !== 'archived' && <RegularCard onOpen={openRegular} />}
 
       <div className="tiles" ref={grid}>
         {shown.map((l, i) => (
           <ListTile key={l.id} list={l} index={i} leaving={!inTab(l, tab)} onEdit={l.is_owner ? () => setStyling(l) : undefined} />
         ))}
-        {loaded && (
+        {loaded && view !== 'archived' && (
           <button className="newtile" onClick={() => setCreating(true)}>
             Новый список
           </button>
         )}
       </div>
-      {loaded && shown.length === 0 && view !== 'all' && tab === view && <p className="empty">Здесь пока ничего нет.</p>}
+      {loaded && shown.length === 0 && view !== 'all' && tab === view && (
+        <p className="empty">{view === 'archived' ? 'В архиве пока пусто.' : 'Здесь пока ничего нет.'}</p>
+      )}
 
       <AppearanceDialog open={styling !== null} onClose={() => setStyling(null)} list={styling} />
       <ListFormDialog open={creating} onClose={() => setCreating(false)} mode="create" onDone={() => kReact('cheer')} />

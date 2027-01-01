@@ -7,7 +7,7 @@ from .repeat import occurs_on
 
 def _mine(user) -> dict:
     # Условия на участие в одном filter(): они относятся к одной и той же строке участника.
-    return {"list__members__user": user, "list__members__status": ListStatus.OK}
+    return {"list__members__user": user, "list__members__status": ListStatus.OK, "list__members__archived": False}
 
 
 def tasks_on_day(user, day):

@@ -12,6 +12,7 @@ urlpatterns = [
     path("lists/<int:list_id>/members/", views.ListMembersView.as_view()),
     path("lists/<int:list_id>/members/<int:user_id>/", views.ListMemberDetailView.as_view()),
     path("lists/<int:list_id>/respond/", views.ListRespondView.as_view()),
+    path("lists/<int:list_id>/archive/", views.ListArchiveView.as_view()),
     path("lists/<int:list_id>/tasks/", views.ListTasksView.as_view()),
     path("tasks/<int:task_id>/", views.TaskDetailView.as_view()),
 ]

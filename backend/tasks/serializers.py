@@ -76,6 +76,10 @@ class RespondSerializer(serializers.Serializer):
     accept = serializers.BooleanField()
 
 
+class ArchiveSerializer(serializers.Serializer):
+    archived = serializers.BooleanField(default=True)
+
+
 class TaskWriteSerializer(serializers.ModelSerializer):
     title = serializers.CharField(max_length=200, required=False)
     note = serializers.CharField(max_length=200, required=False, allow_blank=True)
@@ -150,6 +154,7 @@ def list_payload(tl: TaskList, user) -> dict:
         "is_owner": tl.owner_id == user.id,
         "my_role": mine.role if mine else None,
         "my_status": mine.status if mine else None,
+        "archived": bool(mine.archived) if mine else False,
         # Приглашённый, но не согласившийся, видит только карточку: без задач и без счётчиков.
         "total": 0 if pending else getattr(tl, "total", 0),
         "done": 0 if pending else getattr(tl, "done", 0),

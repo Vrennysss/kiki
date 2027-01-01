@@ -289,7 +289,7 @@ export function Today() {
   const recentLists = useMemo(
     () =>
       lists
-        .filter((l) => !l.is_regular && l.my_status === 'ok')
+        .filter((l) => !l.is_regular && !l.archived && l.my_status === 'ok')
         .slice(0, 4)
         .map((l) => (l.tile_size ? { ...l, tile_size: '' as const } : l)),
     [lists],
@@ -348,7 +348,7 @@ export function Today() {
       if (!useLists.getState().loaded) await reloadLists()
       let target: TaskList | undefined = useLists
         .getState()
-        .lists.find((l) => l.is_owner && !l.is_regular && l.members.length === 1 && l.name === PERSONAL)
+        .lists.find((l) => l.is_owner && !l.is_regular && !l.archived && l.members.length === 1 && l.name === PERSONAL)
       if (!target) {
         target = (await api.post<TaskList>('/lists/', { name: PERSONAL, color: 'butter' })).data
         upsert(target)

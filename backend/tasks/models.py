@@ -77,6 +77,7 @@ class ListMember(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="list_memberships")
     role = models.CharField(max_length=4, choices=ListRole.choices, default=ListRole.EDIT)
     status = models.CharField(max_length=7, choices=ListStatus.choices, default=ListStatus.OK)
+    archived = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
